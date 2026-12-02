@@ -1,0 +1,54 @@
+/* 水墨留白 · 共享设计令牌（手册与网页端共用；字体由各端自行声明，此处不声明字体文件） */
+:root{
+  --paper:#FBFAF7;--ink:#1C1C1C;--ink-2:#555;--ink-3:#777;--weak:#999;--weak-2:#B0ABA2;
+  --line:#E3E0D9;--line-2:#EEEBE5;--vermilion:#C23B22;
+  --hill-1:#E6E3DC;--hill-2:#DAD6CD;--hill-3:#CEC9BF;
+  --serif:"InkSerif","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+/* 夜墨：墨底暖白字，朱红提亮（正文对比度约 14:1） */
+html.dark{
+  --paper:#141413;--ink:#ECE8DF;--ink-2:#B8B3A8;--ink-3:#9A958B;--weak:#8A857C;--weak-2:#6E6A62;
+  --line:#2E2D2A;--line-2:#242321;--vermilion:#E2563D;
+  --hill-1:#22211F;--hill-2:#2A2927;--hill-3:#33322F;
+}
+
+.sans{font-family:var(--sans)}
+
+/* 朱红方印 */
+.seal{display:inline-flex;align-items:center;justify-content:center;width:1.9em;height:1.9em;
+  background:var(--vermilion);color:#FBFAF7;font-family:var(--serif);font-size:13px;line-height:1;
+  letter-spacing:0;border-radius:2px}
+
+/* 分节标题：朱红序号 + 宽字距标题 + 右侧细线 */
+.sh{display:flex;align-items:baseline;gap:10px;margin-bottom:16px}
+.sh .n{font:11px var(--sans);color:var(--vermilion);letter-spacing:.3em}
+.sh .t{font-size:19px;letter-spacing:.3em;color:var(--ink)}
+.sh .rule{flex:1;height:1px;background:var(--line);align-self:center}
+
+/* 无图文字卡：细线框 + 大字水印 */
+.nophoto{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  min-height:96px;border:1px solid var(--line);background:transparent}
+.nophoto span{font-family:var(--serif);font-size:64px;line-height:1;font-weight:900;
+  color:var(--hill-1);letter-spacing:.05em;user-select:none}
+
+/* 淡彩照片：直角 */
+.ph{filter:saturate(.55) contrast(.95);border-radius:0}
+
+/* 溯源小字 */
+.pv{font:10.5px var(--sans);color:var(--weak-2);margin-top:2px}
+.pv.stale{color:var(--weak-2);opacity:.75;text-decoration:line-through;text-decoration-color:var(--line)}
+
+/* 无衬线小标签 */
+.tag{display:inline-block;font:11px/1.6 var(--sans);letter-spacing:.08em;color:var(--ink-3);
+  border:1px solid var(--line);padding:0 6px}
+.tag.warn{color:var(--vermilion);border-color:var(--vermilion)}
+
+/* 动效：仅淡入 / 墨线推进 */
+@keyframes ink-fade{from{opacity:0}to{opacity:1}}
+@keyframes ink-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.fade-in{animation:ink-fade .6s ease both}
+.sh .rule{transform-origin:left;animation:ink-draw .8s ease both}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
