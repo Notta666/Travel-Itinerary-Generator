@@ -17,11 +17,14 @@
       <button type="button" class="tbtn" onclick="toggleT()" aria-label="切换浅色 / 深色"><span data-m="light" class="on">浅色</span> · <span data-m="dark">深色</span></button>
       <button type="button" class="tbtn" onclick="window.print()">打印</button>
       {% if export_base %}
-      <span class="exp"><span class="lb">导出</span>
-        <a href="{{ export_base|urlencode }}.ics" download title="导入 Google / Apple 日历">日历</a>
-        <a href="{{ export_base|urlencode }}.gpx" download title="导入奥维 / 两步路等">GPX</a>
-        <a href="{{ export_base|urlencode }}.kml" download title="导入 Google My Maps 等">KML</a>
-      </span>
+      <details class="exp">
+        <summary>导出</summary>
+        <div class="exp-panel">
+          <a href="{{ export_base|urlencode }}.ics" download title="导入 Google / Apple 日历">日历</a>
+          <a href="{{ export_base|urlencode }}.gpx" download title="导入奥维 / 两步路等">GPX</a>
+          <a href="{{ export_base|urlencode }}.kml" download title="导入 Google My Maps 等">KML</a>
+        </div>
+      </details>
       {% endif %}
     </div>
   </header>

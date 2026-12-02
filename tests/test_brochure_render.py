@@ -48,3 +48,34 @@ def test_hotel_select_markup():
     s["hotels"] = [{"name": "高德酒店A", "location": "120.1,30.2", "rating": "4.5", "cost": "399", "tel": "", "distance": 100}]
     html = _render(**s)
     assert 'onclick="selectHotel(1,0)"' in html and "更多可订" in html
+
+
+def test_day_none_renders_clean_numbers():
+    it = [{"day": None, "pois": [{"name": "外滩", "location": [121.49, 31.24], "time_slot": "09:00-11:00"}], "foods": []}]
+    hotels = [{"name": "某酒店", "location": "121.5,31.2", "rating": "4.5", "cost": "399", "tel": "", "distance": 100}]
+    html = _render(itinerary=it, city="上海", tips={}, hotels=hotels)
+    assert "第 一 日" in html and 'onclick="selectHotel(1,0)"' in html and 'onclick="switchMapDay(1)"' in html
+    assert "None" not in html.split("</style>", 1)[1].split("<script")[0]
+
+
+def test_font_placeholder_only_replaced_in_style_block():
+    s = _sample(); s["city"] = "/*__INK_FONTS__*/杭州"
+    html = _render(**s)
+    title = re.search(r"<title>(.*?)</title>", html).group(1)
+    assert "/*__INK_FONTS__*/" in title and "@font-face" not in title
+    style = html.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert "@font-face" in style and "/*__INK_FONTS__*/" not in style
+
+
+def test_script_breakout_in_names_neutralized():
+    it = [{"day": 1, "pois": [{"name": "<!--<script>x", "location": [121.49, 31.24], "time_slot": "09:00-11:00"}], "foods": []}]
+    html = _render(itinerary=it, city="上海", tips={})
+    scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+    js = [x for x in scripts if "MAP_ITEMS" in x][0]
+    assert "<!--" not in js and "<script" not in js and "\\u003c!--\\u003cscript>x" in js
+
+
+def test_topbar_exports_collapsed_with_hrefs():
+    html = _render(**_sample(), export_base="杭州_brochure_x")
+    assert '<details class="exp">' in html and 'href="%E6%9D%AD%E5%B7%9E_brochure_x.ics"' in html
+    assert "window.print()" in html

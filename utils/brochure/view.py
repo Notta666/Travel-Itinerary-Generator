@@ -30,17 +30,51 @@ def cn_num(n):
     return ("" if tens == 1 else _CN_DIGITS[tens]) + "十" + (_CN_DIGITS[ones] if ones else "")
 
 
+_URL_JUNK = re.compile(r"[\x00-\x20\x7f]")
+_URL_SCHEME = re.compile(r"^([a-z][a-z0-9+.\-]*):", re.I)
+
+
 def clean_url(url):
-    """去空白并拦截危险协议；不转义。"""
+    """只放行 http/https、相对 / 协议相对地址与 data:image（png/jpeg/webp/gif, base64）；其余返回 ""。
+
+    先去掉全部 ASCII 控制字符与空白（浏览器解析 scheme 时会忽略它们，如开头的 SOH、"java<TAB>script:"）。
+    不转义。
+    """
     if not url:
         return ""
-    u = str(url).strip()
-    scheme = u.split(":", 1)[0].lower() if ":" in u else ""
-    if scheme in ("javascript", "vbscript"):
+    raw = str(url)
+    probe = _URL_JUNK.sub("", raw)  # 仅用于判定 scheme
+    if not probe:
         return ""
+    keep = raw.strip()  # 放行时保留原样（只去首尾空白），内部空格不动
+    m = _URL_SCHEME.match(probe)
+    if not m:
+        return keep
+    scheme = m.group(1).lower()
+    if scheme in ("http", "https"):
+        return keep if _URL_SCHEME.match(keep) else probe
     if scheme == "data":
-        return u if _DATA_IMG.match(u) else ""
-    return u
+        return probe if _DATA_IMG.match(probe) else ""
+    return ""
+
+
+def _day_num(value, position):
+    """行程天号 → int；缺失 / 非法时退回该天的 1 基位置。"""
+    try:
+        n = int(value)
+        return n if n > 0 else position
+    except (TypeError, ValueError):
+        return position
+
+
+def normalize_days(itinerary):
+    """返回天号已规整为 int 的行程浅拷贝（不改入参）。"""
+    out = []
+    for i, day in enumerate(itinerary or [], 1):
+        d = dict(day)
+        d["day"] = _day_num(day.get("day"), i)
+        out.append(d)
+    return out
 
 
 def pv_view(meta, lead="", tag="p"):
@@ -155,7 +189,7 @@ def build_days(itinerary, photo_cache, weather):
     days, map_items = [], []
     photo_cache = photo_cache or {}
     forecast = (weather or {}).get("forecast") or []
-    for di, day in enumerate(itinerary or []):
+    for di, day in enumerate(normalize_days(itinerary)):
         slots = [{"type": "sight", "data": p} for p in day.get("pois") or []]
         slots += [{"type": "food", "data": f} for f in day.get("foods") or []]
         slots.sort(key=_slot_key)
@@ -304,7 +338,8 @@ def build_tickets(itinerary, flyai_prices):
                 continue
             pm = t["price_min"]
             hours = t.get("open_hours", "")
-            book = t.get("booking_url", "") or f"https://www.fliggy.com/?q={urllib.parse.quote(n + '门票')}"
+            fliggy = f"https://www.fliggy.com/?q={urllib.parse.quote(n + '门票')}"
+            book = clean_url(t.get("booking_url", "")) or fliggy
             pv = _pvs(pv_view(t.get("opening_hours_meta"), "开放时间", "div")) if hours else []
             pv += _pvs(pv_view(t.get("price_meta"), "门票", "div"))
             out.append({
@@ -313,7 +348,7 @@ def build_tickets(itinerary, flyai_prices):
                 "price": f"¥{pm}",
                 "open_hours": hours,
                 "note": t.get("note", "") or "",
-                "book_url": clean_url(book),
+                "book_url": book,
                 "pv": pv,
             })
     return out
@@ -369,10 +404,12 @@ def _fliggy_url(name):
 def build_hotels(hotel_cache, flyai_prices, *, city, accommodation):
     bk = flyai_prices or {}
     days, map_items, flat = [], [], []
-    for dnum in sorted((hotel_cache or {}).keys()):
+    hotel_cache = hotel_cache or {}
+    for dnum in sorted(hotel_cache, key=lambda k: (_day_num(k, 10 ** 6), str(k))):
         hs = (hotel_cache.get(dnum) or [])[:3]
         if not hs:
             continue
+        day_n = _day_num(dnum, len(days) + 1)
         options = []
         for hi, h in enumerate(hs):
             cost = h.get("cost")
@@ -401,9 +438,9 @@ def build_hotels(hotel_cache, flyai_prices, *, city, accommodation):
             options.append(opt)
             flat.append(opt)
             if loc:
-                map_items.append({"name": name, "loc": loc, "type": "hotel", "day": dnum,
+                map_items.append({"name": name, "loc": loc, "type": "hotel", "day": day_n,
                                   "seq": 0, "unresolved": False, "hIdx": hi})
-        days.append({"day": dnum, "cn": cn_num(dnum), "options": options})
+        days.append({"day": day_n, "cn": cn_num(day_n), "options": options})
 
     groups = list(bk.get("hotel_groups") or [])
     hotel = bk.get("hotel") or {}

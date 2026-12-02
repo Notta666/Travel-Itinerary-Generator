@@ -7,7 +7,7 @@ import os, json, time, urllib.request, urllib.parse, re, datetime, logging, thre
 from utils.config import AMAP_KEY, BASE_DIR, OUTPUTS_DIR
 from utils import provenance
 from utils.brochure.renderer import _js_json, render_brochure  # noqa: F401  (_js_json 供外部沿用旧路径导入)
-from utils.brochure.view import build_view
+from utils.brochure.view import build_view, normalize_days
 
 
 logger = logging.getLogger("travel_pipeline")
@@ -169,7 +169,7 @@ def _validation_removed(validation):
 def generate_brochure(itinerary, city, food_highlights=None, overall_note="",
                        transport="", accommodation="", budget="", preference="", tips=None, weather=None, start_city="", people_count=2, flyai_prices=None, research_source="", validation=None, export_base="", budget_estimated=False):
     """生成「图文手册+交互地图」单文件HTML，含交通/住宿/预算等"""
-    itinerary = _deduplicate_itinerary(itinerary)
+    itinerary = normalize_days(_deduplicate_itinerary(itinerary))
     num_days = len(itinerary) if itinerary else 2
 
     # 预批量获取所有照片

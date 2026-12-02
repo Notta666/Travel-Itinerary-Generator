@@ -111,3 +111,30 @@ def test_none_inputs_do_not_crash():
     assert v.build_weather({"success": True, "forecast": []})["title"] == "天气"
     h, _ = v.build_hotels({1: [{"name": "X", "location": "1,2"}]}, {"hotel": None}, city="杭州", accommodation="")
     assert h["more"] == []
+
+
+def test_clean_url_blocks_obfuscated_schemes():
+    for bad in ("\x01javascript:alert(3)", "java\tscript:alert(2)", "java\nscript:alert(2)",
+                "  \x00JaVaScRiPt:alert(1)", "vbscript:x", "file:///etc/passwd", "data:text/html,<b>"):
+        assert v.clean_url(bad) == "", repr(bad)
+    assert v.clean_url("  https://a.com/x y.jpg ") == "https://a.com/x y.jpg"
+    assert v.clean_url("//cdn.a.com/x.jpg") == "//cdn.a.com/x.jpg"
+    assert v.clean_url("/rel/x.jpg") == "/rel/x.jpg"
+    assert v.clean_url("data:image/webp;base64,AAAA") == "data:image/webp;base64,AAAA"
+
+
+def test_ticket_book_url_falls_back_when_cleaned_empty():
+    it = [{"day": 1, "pois": [{"name": "灵隐寺"}]}]
+    fly = {"tickets": {"灵隐寺": {"price_min": 75, "booking_url": "java\tscript:alert(1)"}}}
+    tk = v.build_tickets(it, fly)
+    assert tk[0]["book_url"].startswith("https://www.fliggy.com/?q=")
+
+
+def test_day_numbers_are_coerced_ints():
+    it = [{"day": None, "pois": [], "foods": []}, {"day": "2", "pois": [], "foods": []},
+          {"day": "x'];alert(1)//", "pois": [], "foods": []}]
+    days, _ = v.build_days(it, {}, None)
+    assert [d["num"] for d in days] == [1, 2, 3]
+    assert [d["cn"] for d in days] == ["一", "二", "三"]
+    h, items = v.build_hotels({None: [{"name": "X", "location": "1,2"}]}, {}, city="杭州", accommodation="")
+    assert h["days"][0]["day"] == 1 and items[0]["day"] == 1

@@ -125,6 +125,10 @@ function initMap(){
 }
 
 /* ===== 启动 ===== */
+document.addEventListener('click',function(e){
+  var d=document.querySelector('.exp[open]');
+  if(d&&!d.contains(e.target))d.removeAttribute('open');
+});
 document.addEventListener('keydown',function(e){
   var t=e.target;
   if((e.key==='Enter'||e.key===' ')&&t&&t.classList&&t.classList.contains('ht')&&t.hasAttribute('data-idx')){
@@ -132,4 +136,8 @@ document.addEventListener('keydown',function(e){
   }
 });
 applyTheme(document.documentElement.classList.contains('dark'),true);
-try{initMap();}catch(err){}
+try{initMap();}catch(err){
+  var mp=document.getElementById('map'),fb=document.getElementById('mapFallback');
+  if(mp)mp.style.display='none';
+  if(fb)fb.style.display='block';
+}

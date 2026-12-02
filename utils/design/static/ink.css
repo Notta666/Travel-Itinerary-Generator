@@ -36,8 +36,8 @@ html.dark{
 .ph{filter:saturate(.55) contrast(.95);border-radius:0}
 
 /* 溯源小字 */
-.pv{font:10.5px var(--sans);color:var(--weak-2);margin-top:2px}
-.pv.stale{color:var(--weak-2);opacity:.75;text-decoration:line-through;text-decoration-color:var(--line)}
+.pv{font:12px/1.6 var(--sans);color:var(--weak);margin-top:2px}
+.pv.stale{color:var(--weak-2)}
 
 /* 无衬线小标签 */
 .tag{display:inline-block;font:11px/1.6 var(--sans);letter-spacing:.08em;color:var(--ink-3);

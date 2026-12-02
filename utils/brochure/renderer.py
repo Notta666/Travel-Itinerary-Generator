@@ -74,8 +74,11 @@ def _data_notes():
 
 
 def _js_json(obj):
-    """Serialize object to JSON safe for embedding in <script> tag (neutralizes </)."""
-    return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+    r"""Serialize object to JSON safe for embedding in <script> tag.
+
+    Every "<" becomes \u003c (still valid JSON), which neutralizes </script, <script and <!-- alike.
+    """
+    return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
 
 
 def _visible_text(html):
@@ -135,4 +138,8 @@ def render_brochure(view):
     )
     page = _get_env().get_template("brochure.html").render(**ctx)
     fonts = font_face_css(_visible_text(page) + _SCRIPT_CHARS, ctx["heavy_text"])
-    return page.replace(_FONT_PLACEHOLDER, fonts, 1)
+    # 只在 <style> 块内替换占位，避免城市名等用户文本里出现同样的字面量时被误替换
+    start = page.index("<style")
+    end = page.index("</style>", start)
+    block = page[start:end].replace(_FONT_PLACEHOLDER, fonts, 1)
+    return page[:start] + block + page[end:]
