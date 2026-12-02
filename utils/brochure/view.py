@@ -10,6 +10,7 @@ import re
 import urllib.parse
 
 from utils import provenance
+from utils.exporters import sort_minute
 
 _DATA_IMG = re.compile(r"^data:image/(png|jpeg|webp|gif);base64,", re.I)
 _EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️‍]")
@@ -141,19 +142,41 @@ def date_range_label(weather):
 
 
 def _slot_key(slot):
-    t = slot["data"].get("time_slot", "") or ""
-    for p in ("09", "10", "11", "12", "13", "14", "15", "16", "17", "18"):
-        if p in t:
-            return int(p)
-    return 12
+    """当天排序键：与 .ics 导出共用 exporters.sort_minute，保证手册与日历顺序一致（sorted 稳定）。"""
+    return sort_minute(slot["data"].get("time_slot"))
 
 
-def _watermark(name):
-    stripped = re.sub(r"[（(][^）)]*[）)]", "", str(name or "")).strip()
-    return (stripped or str(name or ""))[:1]
+_WM_CHAR = re.compile(r"[A-Za-z一-鿿]")
 
 
-def _item(slot, photos):
+def _split_cities(*values):
+    out = []
+    for v_ in values:
+        for c in re.split(r"[+,，、/\s]+", str(v_ or "")):
+            c = c.strip()
+            if c:
+                out.append(c)
+                if c.endswith("市") and len(c) > 1:
+                    out.append(c[:-1])
+    return sorted(set(out), key=len, reverse=True)
+
+
+def _watermark(name, cities=()):
+    """无图文字卡的单字水印：去掉开头的城市名，再跳过开头的标点 / 括号 / 数字；取不到则回退原名首个字。"""
+    raw = str(name or "").strip()
+    rest = raw
+    for c in cities or ():
+        if c and rest.startswith(c) and len(rest) > len(c):
+            rest = rest[len(c):]
+            break
+    m = _WM_CHAR.search(rest)
+    if m:
+        return m.group(0)
+    m = _WM_CHAR.search(raw)
+    return m.group(0) if m else raw[:1]
+
+
+def _item(slot, photos, cities=()):
     d, is_food = slot["data"], slot["type"] == "food"
     tags = []
     if d.get("rating"):
@@ -175,7 +198,7 @@ def _item(slot, photos):
         "name": d["name"],
         "time": d.get("time_slot", "") or "",
         "photo": clean_url(photos[0]) if photos else "",
-        "watermark": _watermark(d["name"]),
+        "watermark": _watermark(d["name"], cities),
         "tags": tags,
         "warn": warn,
         "transit": d.get("transit", "") or "",
@@ -185,7 +208,7 @@ def _item(slot, photos):
     }
 
 
-def build_days(itinerary, photo_cache, weather):
+def build_days(itinerary, photo_cache, weather, cities=()):
     days, map_items = [], []
     photo_cache = photo_cache or {}
     forecast = (weather or {}).get("forecast") or []
@@ -202,7 +225,7 @@ def build_days(itinerary, photo_cache, weather):
                 pass
         items = []
         for seq, s in enumerate(slots, 1):
-            it = _item(s, photo_cache.get(s["data"]["name"], []))
+            it = _item(s, photo_cache.get(s["data"]["name"], []), cities)
             items.append(it)
             loc = s["data"].get("location")
             map_items.append({
@@ -227,7 +250,7 @@ def build_days(itinerary, photo_cache, weather):
 def build_weather(weather):
     if not weather:
         return None
-    if weather.get("success"):
+    if weather.get("success") and weather.get("forecast"):
         return {
             "title": f"{weather['city']} 天气" if weather.get("city") else "天气",
             "days": [{"date": str(d.get("date", ""))[5:], "weather": str(d.get("day_weather", "")),
@@ -405,6 +428,7 @@ def build_hotels(hotel_cache, flyai_prices, *, city, accommodation):
     bk = flyai_prices or {}
     days, map_items, flat = [], [], []
     hotel_cache = hotel_cache or {}
+    cities = _split_cities(city)
     for dnum in sorted(hotel_cache, key=lambda k: (_day_num(k, 10 ** 6), str(k))):
         hs = (hotel_cache.get(dnum) or [])[:3]
         if not hs:
@@ -433,7 +457,7 @@ def build_hotels(hotel_cache, flyai_prices, *, city, accommodation):
                 "price": price, "pv": pv,
                 "book_url": _fliggy_url(name),
                 "selected": hi == 0, "has_loc": loc is not None,
-                "watermark": _watermark(name),
+                "watermark": _watermark(name, cities),
             }
             options.append(opt)
             flat.append(opt)
@@ -474,7 +498,7 @@ def build_hotels(hotel_cache, flyai_prices, *, city, accommodation):
                     if fh.get("jump_url"):
                         o["book_url"] = clean_url(fh["jump_url"]) or o["book_url"]
             else:
-                rest.append({"name": str(fname or "酒店"), "watermark": _watermark(fname or "酒店"),
+                rest.append({"name": str(fname or "酒店"), "watermark": _watermark(fname or "酒店", _split_cities(city, hg.get("city"))),
                              "photo": clean_url(fh.get("main_pic") or ""),
                              "price": pstr, "star": str(fh.get("star") or ""),
                              "book_url": clean_url(fh.get("jump_url") or "") or _fliggy_url(fname)})
@@ -498,10 +522,12 @@ def parse_user_budget_total(budget, days, people):
     if m:
         w = m.group(1)
         sp = {"两": 2, "三": 3, "四": 4, "五": 5, "六": 6}.get(w) or (int(w) if w.isdigit() else sp)
+    if not is_daily and not is_pp:
+        return val  # 用户填的就是总额：原样返回，不做除法再乘回（避免 2500→2496）
     if is_daily:
         daily = val if is_pp else val // max(sp, 1)
     else:
-        daily = val // days_n if is_pp else val // (max(sp, 1) * days_n)
+        daily = val // days_n
     if daily <= 0:
         return None
     return daily * days_n * ppl
@@ -565,7 +591,7 @@ def build_view(itinerary, city, *, photo_cache, hotel_cache, food_highlights, tr
                generated_ts):
     """把取数结果整理成模板视图 dict（纯数据，无网络、无 HTML、不转义）。"""
     itinerary = itinerary or []
-    days, day_map_items = build_days(itinerary, photo_cache, weather)
+    days, day_map_items = build_days(itinerary, photo_cache, weather, _split_cities(city))
     hotels, hotel_map_items = build_hotels(hotel_cache, flyai_prices, city=city,
                                            accommodation=accommodation)
     transport_view = build_transport(flyai_prices, start_city=start_city, city=city,

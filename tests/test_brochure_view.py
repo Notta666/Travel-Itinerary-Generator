@@ -138,3 +138,47 @@ def test_day_numbers_are_coerced_ints():
     assert [d["cn"] for d in days] == ["一", "二", "三"]
     h, items = v.build_hotels({None: [{"name": "X", "location": "1,2"}]}, {}, city="杭州", accommodation="")
     assert h["days"][0]["day"] == 1 and items[0]["day"] == 1
+
+
+def test_day_items_sorted_chronologically_and_seq_follows():
+    day = {"day": 1, "pois": [{"name": "晚间", "time_slot": "19:00", "location": [120.1, 30.1]},
+                              {"name": "傍晚前", "time_slot": "16:10", "location": [120.2, 30.2]},
+                              {"name": "清晨", "time_slot": "07:30", "location": [120.3, 30.3]},
+                              {"name": "午后", "time_slot": "14:00", "location": [120.4, 30.4]}],
+           "foods": [{"name": "午餐", "time_slot": "12:00", "location": [120.5, 30.5]},
+                     {"name": "早点", "time_slot": "09:00", "location": [120.6, 30.6]}]}
+    days, items = v.build_days([day], {}, None)
+    assert [i["name"] for i in days[0]["items"]] == ["清晨", "早点", "午餐", "午后", "傍晚前", "晚间"]
+    assert [m["name"] for m in items] == ["清晨", "早点", "午餐", "午后", "傍晚前", "晚间"]
+    assert [m["seq"] for m in items] == [1, 2, 3, 4, 5, 6]
+
+
+def test_day_items_order_matches_ics_export():
+    from utils import exporters
+    day = {"day": 1, "pois": [{"name": "A", "time_slot": "下午"}, {"name": "B", "time_slot": "08:30-10:00"},
+                              {"name": "C", "time_slot": ""}],
+           "foods": [{"name": "D", "time_slot": "晚上"}, {"name": "E", "time_slot": "11:00"}]}
+    days, _ = v.build_days([day], {}, None)
+    exp = [s["name"] for s in exporters._day_slots(day, {})]
+    assert [i["name"] for i in days[0]["items"]] == exp
+
+
+def test_parse_user_budget_total_returns_typed_total():
+    assert v.parse_user_budget_total("共2500元", 3, 2) == 2500
+    assert v.parse_user_budget_total("共1000元", 3, 2) == 1000
+    assert v.parse_user_budget_total("人均每天500", 2, 3) == 3000
+
+
+def test_watermark_strips_city_and_brackets():
+    assert v._watermark("杭州西湖亚朵酒店", ["杭州"]) == "西"
+    assert v._watermark("（新）楼外楼") == "新"
+    assert v._watermark("杭州", ["杭州"]) == "杭"
+    assert v._watermark("西湖") == "西"
+    assert v._watermark("") == ""
+
+
+def test_weather_success_without_forecast_is_missing():
+    w = v.build_weather({"success": True, "city": "杭州", "forecast": []})
+    assert w["missing_note"] == "天气数据暂缺" and w["days"] == []
+    w = v.build_weather({"success": True, "forecast": [], "note": "暂无预报"})
+    assert w["missing_note"] == "暂无预报"
