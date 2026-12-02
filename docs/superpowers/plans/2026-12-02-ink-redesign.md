@@ -212,9 +212,9 @@ def test_days_items_and_map():
     days, items = v.build_days(it, {"西湖": ["javascript:x"]}, wx)
     d = days[0]
     assert d["cn"] == "一" and d["date_label"] == "12月1日"
-    assert [i["name"] for i in d["items"]][:2] == ["西湖", "幻觉景点甲"]   # 按时段排序
+    assert [i["name"] for i in d["items"]] == ["西湖", "某小吃店", "幻觉景点甲", "灵隐寺", "恶意来源餐厅"]   # 按时段排序
     assert d["items"][0]["photo"] == "" and d["items"][0]["watermark"] == "西"
-    assert "未在地图中检索到，请核实" in d["items"][1]["warn"]
+    assert "未在地图中检索到，请核实" in d["items"][2]["warn"]
     assert all(m["type"] in ("sight", "food") for m in items)
     assert [m["seq"] for m in items] == list(range(1, len(items) + 1))
 
@@ -259,7 +259,7 @@ def test_transport_and_tickets():
     - `book_url` 默认 `https://hotel.fliggy.com/hotel_detail2.htm?keywords={quote(name)}`。
   - `parse_user_budget_total(budget: str, days: int, people: int) -> int | None`：沿用 `__init__.py:549-578` 的解析，返回 `daily * days * people`；解析不出 → `None`。
   - `build_budget(*, hotels, legs, tickets, days, people_count, budget, budget_estimated) -> dict | None`
-    - 份数 `rooms = max(1, ceil(people/2))`。各项：住宿 = Σ 每天 selected 选项价格首个数字 × rooms（real）；交通 = Σ `leg["price"]` × 人数（real）；门票 = Σ `price_min` × 人数（real）；餐饮 = Σ 当天 food Item 的 `tags` 中价格文本首个数字 × 人数（estimate=True）——为此函数再收 `days` 参数（Task 3 的 `Day` 列表）。金额为 0 的项省略。
+    - 份数 `rooms = max(1, ceil(people/2))`。各项：住宿 = Σ 每天 selected 选项价格首个数字 × rooms（real）；交通 = Σ `leg["price"]` × 人数（real）；门票 = Σ `price_min` × 人数（real）；餐饮 = Σ 每个 food Item 的 `tags` 中第一个不以 `★` 开头且含数字的标签的首个数字 × 人数（estimate=True；跳过评分标签）——为此函数再收 `days` 参数（Task 3 的 `Day` 列表）。金额为 0 的项省略。
     - 返回 `{"total": int, "total_str": "¥2,860", "user_budget_str": "¥3,000"|"", "parts": [{"key","amount","amount_str","estimate","pct"}], "has_estimate": bool, "basis": str}`；`basis = f"按首选住处、{people} 人计"`，`has_estimate` 时追加 ` · 含 AI 估算，请核实`；`user_budget_str` 仅当非 `budget_estimated` 且解析成功。
     - 全部为 0 → `None`（模板不渲染花费区）。
   - `generate(..., budget_estimated=False)`、`generate_brochure(..., budget_estimated=False)`
