@@ -40,4 +40,26 @@ def test_index_ink_and_features_kept():
     for key, label in [("init", "解析"), ("transport_decision", "交通"), ("deliver", "成册")]:
         assert key in html and label in html
     assert "TripGenius" not in html and "fonts.googleapis" not in html
-    assert 'sandbox="allow-scripts allow-popups allow-forms"' in html
+    import re
+    sb = re.search(r'<iframe[^>]*id="brochureFrame"[^>]*sandbox="([^"]*)"', html).group(1).split()
+    for tok in ["allow-scripts", "allow-popups", "allow-forms", "allow-modals", "allow-downloads",
+                "allow-popups-to-escape-sandbox"]:
+        assert tok in sb, tok
+    assert "allow-same-origin" not in sb
+
+
+def test_progress_done_only_fills_on_task_done_and_iframe_theme():
+    html = TestClient(wm.app).get("/").text
+    assert "function markStep(step,final)" in html
+    assert "markStep(d.step,d.done===true" in html
+    assert "?theme='+theme" in html
+
+
+def test_result_route_ignores_theme_query():
+    _init_db(); tid = "ink_" + uuid.uuid4().hex[:8]
+    task = {"status": "completed", "result": {"brochure": "<html>ok</html>", "brochure_path": ""}}
+    with patch.object(wm, "_get_task", return_value=task):
+        c = TestClient(wm.app)
+        for q in ("", "?theme=dark", "?theme=light", "?theme=<script>"):
+            r = c.get(f"/result/{tid}{q}")
+            assert r.status_code == 200 and r.text == "<html>ok</html>", q

@@ -79,3 +79,10 @@ def test_topbar_exports_collapsed_with_hrefs():
     html = _render(**_sample(), export_base="杭州_brochure_x")
     assert '<details class="exp">' in html and 'href="%E6%9D%AD%E5%B7%9E_brochure_x.ics"' in html
     assert "window.print()" in html
+
+
+def test_ink_nophoto_defined_in_head_and_theme_query():
+    html = _render(**_sample())
+    head = html.split("</head>", 1)[0]
+    assert "function inkNoPhoto(" in head and html.count("function inkNoPhoto(") == 1
+    assert "theme=(dark|light)" in head and "location.search" in head

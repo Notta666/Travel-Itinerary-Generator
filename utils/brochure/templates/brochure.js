@@ -28,19 +28,6 @@ function toggleT(){
   try{localStorage.setItem('tg-theme',dark?'dark':'light');}catch(e){}
 }
 
-/* ===== 图片加载失败 → 文字卡（不拼接 HTML 字符串） ===== */
-function inkNoPhoto(img){
-  img.onerror=null;
-  var card=document.createElement('div');
-  card.className='nophoto';
-  var s=document.createElement('span');
-  s.textContent=img.getAttribute('data-w')||'';
-  card.appendChild(s);
-  var stop=img.closest?img.closest('.stop'):null;
-  if(stop)stop.classList.add('np');
-  if(img.parentNode)img.parentNode.replaceChild(card,img);
-}
-
 /* ===== 地图（Leaflet + 高德瓦片） ===== */
 function itemsFor(day){
   var out=[];

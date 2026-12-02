@@ -210,7 +210,7 @@ details.more[open]>summary b::before{content:"－"}
 
 <!-- 完成视图 -->
 <div id="viewResult" hidden>
-  <iframe id="brochureFrame" title="行程手册" sandbox="allow-scripts allow-popups allow-forms"></iframe>
+  <iframe id="brochureFrame" title="行程手册" sandbox="allow-scripts allow-popups allow-forms allow-modals allow-downloads allow-popups-to-escape-sandbox"></iframe>
   <div class="rlinks">
     <button type="button" id="dlBtn">下载</button>
     <button type="button" id="newBtn">新行程</button>
@@ -337,10 +337,12 @@ function renderLog(){
   });
   box.replaceChildren.apply(box,rows);
 }
-function markStep(step){
+function markStep(step,final){
   var idx;
-  if(step==='done')idx=STEPS.length;
-  else{
+  if(step==='done'){
+    if(!final)return; // 多城市时子流水线也会发 step=done：只有整个任务完成（d.done）才把墨线推满
+    idx=STEPS.length;
+  }else{
     idx=STEPS.findIndex(function(s){return s.key===step;});
     if(idx<0)return; // 未知子步骤：仅更新文案
   }
@@ -371,7 +373,7 @@ function startStream(taskId,goal){
     if(d.message)$('liveMsg').textContent=d.message;
     if(d.step){
       if(d.message&&STEPS.some(function(s){return s.key===d.step;}))stepMsg[d.step]=d.message;
-      markStep(d.step);
+      markStep(d.step,d.done===true&&!d.failed&&!d.cancelled);
     }
     if(d.done){
       if(es){es.close();es=null;}
@@ -387,8 +389,9 @@ function startStream(taskId,goal){
   es.onerror=function(){/* 连接关闭或中断，等待 done/failed */};
 }
 function showResult(taskId){
-  markStep('done');
-  $('brochureFrame').src='/result/'+taskId;
+  markStep('done',true);
+  var theme=document.documentElement.classList.contains('dark')?'dark':'light';
+  $('brochureFrame').src='/result/'+taskId+'?theme='+theme; // 手册内读不到父页 localStorage（沙箱无 same-origin），主题经查询参数带入
   $('dlBtn').onclick=function(){window.open('/download/'+taskId,'_blank');};
   showView('result');
 }

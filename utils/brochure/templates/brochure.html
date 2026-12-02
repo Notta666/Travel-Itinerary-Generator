@@ -4,7 +4,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ cover.city }} · 行旅手记</title>
-<script>try{var __t=localStorage.getItem('tg-theme');if(__t?__t==='dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');}catch(e){}</script>
+<script>
+/* 首屏前先套主题：localStorage 优先；沙箱 iframe 读不到或未保存时，只认 ?theme=dark|light */
+(function(){
+  var t=null;
+  try{t=localStorage.getItem('tg-theme');}catch(e){}
+  if(!t){try{var m=/[?&]theme=(dark|light)(?:&|$)/.exec(location.search);if(m)t=m[1];}catch(e){}}
+  try{
+    var dark=t?t==='dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if(dark)document.documentElement.classList.add('dark');
+  }catch(e){}
+})();
+/* 图片加载失败 → 文字卡（不拼接 HTML 字符串）；放在 <head>，保证 body 里任何图片报错前已定义 */
+function inkNoPhoto(img){
+  img.onerror=null;
+  var card=document.createElement('div');
+  card.className='nophoto';
+  var s=document.createElement('span');
+  s.textContent=img.getAttribute('data-w')||'';
+  card.appendChild(s);
+  var stop=img.closest?img.closest('.stop'):null;
+  if(stop)stop.classList.add('np');
+  if(img.parentNode)img.parentNode.replaceChild(card,img);
+}
+</script>
 <style>/*__INK_FONTS__*/{{ ink_css|safe }}{{ leaflet_css|safe }}{% include "brochure.css" %}</style>
 </head>
 <body>

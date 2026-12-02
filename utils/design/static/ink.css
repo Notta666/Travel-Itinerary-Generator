@@ -1,6 +1,6 @@
 /* 水墨留白 · 共享设计令牌（手册与网页端共用；字体由各端自行声明，此处不声明字体文件） */
 :root{
-  --paper:#FBFAF7;--ink:#1C1C1C;--ink-2:#555;--ink-3:#777;--weak:#999;--weak-2:#B0ABA2;
+  --paper:#FBFAF7;--ink:#1C1C1C;--ink-2:#555;--ink-3:#6B6B6B;--weak:#999;--weak-2:#B0ABA2;
   --line:#E3E0D9;--line-2:#EEEBE5;--vermilion:#C23B22;
   --hill-1:#E6E3DC;--hill-2:#DAD6CD;--hill-3:#CEC9BF;
   --serif:"InkSerif","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
@@ -36,8 +36,10 @@ html.dark{
 .ph{filter:saturate(.55) contrast(.95);border-radius:0}
 
 /* 溯源小字 */
-.pv{font:12px/1.6 var(--sans);color:var(--weak);margin-top:2px}
-.pv.stale{color:var(--weak-2)}
+.pv{font:12px/1.6 var(--sans);color:var(--ink-3);margin-top:2px}
+/* 过期提示不降低对比度（长辈要看得清）：同色，仅用朱红「待核实」前缀作提示 */
+.pv.stale{color:var(--ink-3)}
+.pv.stale::before{content:"待核实 ";color:var(--vermilion);font-weight:600}
 
 /* 无衬线小标签 */
 .tag{display:inline-block;font:11px/1.6 var(--sans);letter-spacing:.08em;color:var(--ink-3);
