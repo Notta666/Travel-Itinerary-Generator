@@ -7,6 +7,8 @@ from utils.paths import PROJECT_ROOT as PROJECT, STATE_DIR, OUTPUTS_DIR as _OUTP
 # Static files and templates directory
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "templates")
+# 网页端与手册共享的水墨设计资源（ink.css / 字体 / leaflet），以 /design 提供
+DESIGN_STATIC_DIR = os.path.join(PROJECT, "utils", "design", "static")
 
 # Output directory for brochures (TRAVEL_OUTPUTS_DIR 可覆盖，默认 outputs/)
 OUTPUTS_DIR = _OUTPUTS_DIR

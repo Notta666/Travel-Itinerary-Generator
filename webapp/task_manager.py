@@ -60,6 +60,23 @@ async def cancel_task(task_id: str):
             return {"status": "cancelled"}
 
 
+def record_city(task_id: str, city: str) -> None:
+    """向任务进度追加目的地城市记录（供前端 /status 与 SSE 展示）；不影响 _progress 节流状态。"""
+    if not city:
+        return
+    try:
+        task = _get_task(task_id)
+        try:
+            prog = json.loads(task["progress"]) if task and task.get("progress") else []
+        except (json.JSONDecodeError, TypeError):
+            prog = []
+        pct = prog[-1].get("pct", 0) if prog and isinstance(prog[-1], dict) else 0
+        prog.append({"step": "init", "message": f"目的地：{city}", "pct": pct, "city": city})
+        _update_task(task_id, progress=json.dumps(prog, ensure_ascii=False))
+    except Exception as e:
+        logger.warning(f"记录目的地城市失败 (task_id={task_id}): {e}")
+
+
 def _run_pipeline_task(task_id, goal_text, enabled_steps=None, people=None, budget=None, hotel_budget_min=300, hotel_budget_max=500, user_prefs=None, days=None, opencli_ok=True):
     """Run the pipeline in a background thread with SSE progress."""
     try:
@@ -122,6 +139,7 @@ def _run_pipeline_task(task_id, goal_text, enabled_steps=None, people=None, budg
 
         # Parse goal
         parsed_city, parsed_days, pois, prefs = _parse_goal(goal_text)
+        record_city(task_id, parsed_city)
 
         city = parsed_city
         final_days = int(days) if days is not None and str(days).isdigit() and int(days) > 0 else parsed_days

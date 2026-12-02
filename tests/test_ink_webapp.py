@@ -1,0 +1,29 @@
+import asyncio, json, uuid
+from unittest.mock import patch
+from fastapi.testclient import TestClient
+from webapp import main as wm
+from webapp.db import _init_db, store_task
+
+def test_design_static_served():
+    r = TestClient(wm.app).get("/design/ink.css")
+    assert r.status_code == 200 and "--vermilion" in r.text
+
+def test_status_city_field():
+    _init_db(); tid = "ink_" + uuid.uuid4().hex[:8]; store_task(tid, "带爸妈去杭州")
+    c = TestClient(wm.app)
+    assert "city" not in c.get(f"/status/{tid}").json()
+    from webapp.task_manager import record_city
+    record_city(tid, "杭州")
+    assert c.get(f"/status/{tid}").json()["city"] == "杭州"
+
+def test_progress_event_city_optional():
+    e = wm._progress_event(3, {"step": "init", "message": "目的地：杭州", "pct": 5, "city": "杭州"})
+    assert e.startswith("id: 3\ndata: ") and json.loads(e.split("data: ", 1)[1])["city"] == "杭州"
+    assert "city" not in json.loads(wm._progress_event(4, {"step": "geocode", "message": "x", "pct": 9}).split("data: ", 1)[1])
+
+def test_failed_result_page_ink_and_escaped():
+    task = {"status": "failed", "error": "<b>坏</b>", "result": {}}
+    with patch.object(wm, "_get_task", return_value=task):
+        r = asyncio.run(wm.get_result("x"))
+    body = r.body.decode()
+    assert r.status_code == 400 and "生成失败" in body and "#FBFAF7" in body and "&lt;b&gt;" in body
