@@ -1,0 +1,10 @@
+本目录字体子集化自 Noto Serif SC，保留 SIL Open Font License 1.1。
+
+版权 (name ID 0):
+© 2017-2023 Adobe (http://www.adobe.com/).
+
+许可描述 (name ID 13):
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This Font Software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the SIL Open Font License for the specific language, permissions and limitations governing your use of this Font Software.
+
+许可 URL (name ID 14):
+http://scripts.sil.org/OFL
