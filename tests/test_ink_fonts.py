@@ -35,3 +35,30 @@ def test_sample_size_budget():
     regular, black = _payloads(fe.font_face_css(SAMPLE * 3, "杭州¥2,860"))
     print("payload sizes", len(regular), len(black))
     assert len(regular) < 150_000 and len(black) < 150_000
+
+
+def test_gb2312_level2_chars_embeddable():
+    """二级字（婺源 / 泸沽湖 / 崂山 / 阆中 / 嵊泗）也要在预子集里，否则这些目的地会掉回系统字体。"""
+    import io
+    from fontTools.ttLib import TTFont
+    text = "婺源泸沽湖崂山阆中嵊泗"
+    payloads = _payloads(fe.font_face_css(text, "婺源"))
+    assert len(payloads) == 2
+    regular, black = (TTFont(io.BytesIO(d)).getBestCmap() for d in payloads)
+    assert all(ord(ch) in regular for ch in text)
+    assert all(ord(ch) in black for ch in "婺源")
+
+
+def test_ofl_txt_has_full_license():
+    from pathlib import Path
+    ofl = (Path(fe.__file__).parent / "static" / "fonts" / "OFL.txt").read_text(encoding="utf-8")
+    for s in ["© 2017-2023 Adobe", "SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007", "PREAMBLE",
+              "DEFINITIONS", "PERMISSION & CONDITIONS", "TERMINATION", "DISCLAIMER",
+              "OTHER DEALINGS IN THE FONT SOFTWARE."]:
+        assert s in ofl, s
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "build_ink_fonts", Path(fe.__file__).resolve().parents[2] / "scripts" / "build_ink_fonts.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.OFL_TEXT.strip() in ofl

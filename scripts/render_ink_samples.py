@@ -2,8 +2,13 @@
 
 不访问网络：直接构造取数结果 -> build_view -> render_brochure。
 用法：python scripts/render_ink_samples.py
+
+需要已安装 requirements.txt（fonttools / brotli / jinja2）：缺少 fonttools 时手册会静默回退系统字体，
+本脚本会检测每份样张是否含 @font-face，缺失则向 stderr 报警并以退出码 1 结束。
 """
 import base64
+import logging
+import re
 import struct
 import sys
 import zlib
@@ -154,11 +159,29 @@ def empty():
 
 
 def main():
+    # travel_pipeline 日志器可能不向 root 传播：直接挂 handler，保证字体内嵌失败的 warning 可见
+    lg = logging.getLogger("travel_pipeline")
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("[%(levelname)s] %(message)s"))
+    lg.addHandler(handler)
+    if lg.level == logging.NOTSET or lg.level > logging.WARNING:
+        lg.setLevel(logging.WARNING)
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    missing = []
     for name, fn in (("single", single), ("multi", multi), ("empty", empty)):
         path = OUT_DIR / f"{name}.html"
-        path.write_text(render_brochure(fn()), encoding="utf-8")
-        print(f"{path}  {path.stat().st_size} 字节")
+        html = render_brochure(fn())
+        path.write_text(html, encoding="utf-8")
+        faces = len(re.findall(r"@font-face\s*\{", html))  # 只数真正的规则，不数 CSS 注释里的字样
+        print(f"{path}  {path.stat().st_size} 字节  @font-face x{faces}")
+        if faces == 0:
+            missing.append(name)
+    if missing:
+        print("警告：以下样张没有内嵌字体（@font-face），已回退系统字体：" + "、".join(missing)
+              + "\n请先执行 pip install -r requirements.txt（需要 fonttools、brotli），再重新生成。",
+              file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

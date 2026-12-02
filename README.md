@@ -236,7 +236,7 @@ Travel-Itinerary-Generator/
 - **地图**：随包内置 Leaflet 1.9.4，瓦片使用高德地图。
 - **单文件**：手册是一个自包含 HTML，可直接发给他人打开。离线时文字、字体、地图标记与路线仍可见；照片和地图瓦片需要联网，照片加载失败会自动换成文字卡。
 - **重建字体**：`python scripts/build_ink_fonts.py [--src 思源宋体可变字体.ttf]`（默认读取 `C:/Windows/Fonts/NotoSerifSC-VF.ttf`；依赖 `fonttools`、`brotli`）。模板或 `view.py` 里新增中文后建议重跑。
-- **离线样张**：`python scripts/render_ink_samples.py` 在 `outputs/ink-samples/` 生成 `single.html`（单城 2 日）、`multi.html`（多城 3 日）、`empty.html`（无照片/天气/酒店/价格）三份样张，不访问网络。
+- **离线样张**：`python scripts/render_ink_samples.py` 在 `outputs/ink-samples/` 生成 `single.html`（单城 2 日）、`multi.html`（多城 3 日）、`empty.html`（无照片/天气/酒店/价格）三份样张，不访问网络。该脚本（以及正常生成手册）需要先 `pip install -r requirements.txt`（`fonttools`、`brotli`、`jinja2`）；缺少 fonttools 时手册会静默回退系统字体，样张脚本会检测每份样张是否含 `@font-face`，缺失则向 stderr 报警并以退出码 1 结束。
 
 ---
 
