@@ -1,0 +1,183 @@
+<h2>手册整体风格：哪一种最对你的胃口？</h2>
+<p class="subtitle">三版都是同一份「杭州 · 二日」手册的手机首屏 + 第一天行程。每版里第二张卡片故意没有图片，看看"没图"时是否依然好看。点选你最喜欢的一版（可以说"A 的配色 + C 的封面"这种混搭）。</p>
+
+<style>
+.sd-row{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin-top:20px}
+.sd-col{display:flex;flex-direction:column;align-items:center;gap:12px}
+.phone{width:340px;height:700px;border-radius:38px;overflow:hidden;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.22),0 0 0 10px #111,0 0 0 11px #333;position:relative;scrollbar-width:none}
+.phone::-webkit-scrollbar{display:none}
+.sd-pick{max-width:340px}
+.sd-pick h3{margin:4px 0 2px}
+.sd-pick p{margin:0;font-size:13px;opacity:.75;line-height:1.5}
+
+/* ===== A 纸本旅志 ===== */
+.pa{background:#F4EFE6;color:#2A2622;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STZhongsong",serif}
+.pa .cov{padding:46px 26px 30px;border-bottom:1px solid #2A2622}
+.pa .kick{font:600 10px/1 "Inter",system-ui,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#8A7F72;display:flex;justify-content:space-between}
+.pa h1{font-size:76px;line-height:.95;margin:38px 0 6px;font-weight:900;letter-spacing:-.02em}
+.pa .sub{font-size:17px;font-style:italic;color:#6B6157}
+.pa .meta{display:grid;grid-template-columns:1fr 1fr;margin-top:30px;border-top:1px solid #CFC5B6}
+.pa .meta div{padding:10px 0;border-bottom:1px solid #CFC5B6;font:12px/1.4 "Inter",system-ui,sans-serif;color:#6B6157}
+.pa .meta b{display:block;font:600 15px/1.3 "Noto Serif SC",serif;color:#2A2622}
+.pa .meta div:nth-child(odd){border-right:1px solid #CFC5B6;padding-right:10px}
+.pa .meta div:nth-child(even){padding-left:12px}
+.pa .day{padding:30px 26px 10px;display:flex;gap:14px;align-items:baseline}
+.pa .dn{font:300 64px/1 "Inter",system-ui,sans-serif;color:#B5452B;letter-spacing:-.04em}
+.pa .dt{font-size:22px;font-weight:700}
+.pa .dt small{display:block;font:500 11px/1.6 "Inter",sans-serif;letter-spacing:.2em;color:#8A7F72;text-transform:uppercase}
+.pa .stop{margin:0 26px;padding:18px 0;border-top:1px solid #CFC5B6}
+.pa .ph{height:170px;border-radius:2px;background:linear-gradient(180deg,#B9C9C3 0%,#8FA9A3 45%,#5F7F7A 46%,#4E6E6A 100%);position:relative;margin-bottom:14px}
+.pa .ph::after{content:"";position:absolute;left:18%;right:30%;bottom:48%;height:26px;background:#6F8D86;border-radius:50% 50% 0 0}
+.pa .time{font:600 11px/1 "Inter",sans-serif;letter-spacing:.14em;color:#B5452B}
+.pa .nm{font-size:22px;font-weight:700;margin:6px 0 4px}
+.pa .ds{font-size:14px;line-height:1.75;color:#4A433C}
+.pa .tags{font:12px/1.6 "Inter",sans-serif;color:#8A7F72;margin-top:6px}
+.pa .nophoto{display:flex;gap:14px}
+.pa .nophoto .glyph{flex:none;width:64px;height:84px;border:1px solid #2A2622;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900}
+.pa .walk{margin:0 26px;font:italic 12px/1 "Inter",sans-serif;color:#8A7F72;padding:2px 0 12px 0}
+
+/* ===== B 水墨留白 ===== */
+.pb{background:#FBFAF7;color:#1C1C1C;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",serif}
+.pb .cov{height:440px;position:relative;padding:34px 28px;background:
+ radial-gradient(120% 60% at 70% 105%,#E9E6DF 0 40%,transparent 41%),
+ radial-gradient(90% 45% at 15% 100%,#D9D5CC 0 45%,transparent 46%),
+ radial-gradient(70% 38% at 85% 100%,#C9C4BA 0 40%,transparent 41%),#FBFAF7}
+.pb .vt{writing-mode:vertical-rl;font-size:64px;font-weight:900;letter-spacing:.2em;position:absolute;right:30px;top:40px;line-height:1}
+.pb .vs{writing-mode:vertical-rl;font-size:14px;letter-spacing:.5em;color:#777;position:absolute;right:112px;top:46px}
+.pb .seal{position:absolute;right:36px;top:250px;width:38px;height:38px;background:#C23B22;color:#FBFAF7;font-size:13px;line-height:1.1;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:3px;font-weight:700}
+.pb .cmeta{position:absolute;left:28px;bottom:34px;font:12px/2 "Inter",system-ui,sans-serif;color:#666;letter-spacing:.08em}
+.pb .day{padding:36px 28px 12px;text-align:center}
+.pb .day .n{font-size:12px;letter-spacing:.6em;color:#C23B22}
+.pb .day .t{font-size:24px;letter-spacing:.3em;margin-top:8px}
+.pb .day .ln{width:1px;height:30px;background:#1C1C1C;margin:16px auto 0}
+.pb .stop{padding:20px 28px}
+.pb .ph{height:200px;background:linear-gradient(180deg,#EDEBE6,#D3CFC6);filter:grayscale(1);position:relative}
+.pb .ph::before{content:"";position:absolute;inset:auto 0 0 0;height:60%;background:radial-gradient(60% 80% at 30% 100%,#9C978D 0 50%,transparent 51%),radial-gradient(50% 70% at 80% 100%,#B7B2A8 0 50%,transparent 51%)}
+.pb .row{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}
+.pb .nm{font-size:20px;letter-spacing:.12em}
+.pb .time{font:11px "Inter",sans-serif;color:#999;letter-spacing:.1em}
+.pb .ds{font-size:13.5px;line-height:1.9;color:#555;margin-top:8px}
+.pb .nophoto{border:1px solid #E3E0D9;padding:26px 22px;position:relative}
+.pb .nophoto .big{position:absolute;right:14px;top:6px;font-size:84px;color:#F0EEE9;font-weight:900;line-height:1}
+.pb .nophoto .nm{position:relative}
+
+/* ===== C 晴日明信片 ===== */
+.pc{background:#FFF7EE;color:#1E1B3A;font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.pc .cov{height:470px;position:relative;padding:28px 24px;color:#fff;background:
+ linear-gradient(180deg,rgba(255,120,80,0) 40%,rgba(30,27,58,.85) 100%),
+ linear-gradient(180deg,#FFB46B 0%,#FF7A59 38%,#E0507A 60%,#5B3F8C 100%)}
+.pc .sun{position:absolute;width:150px;height:150px;border-radius:50%;background:#FFE7A8;left:50%;top:150px;transform:translateX(-50%);box-shadow:0 0 80px #FFD27A}
+.pc .hill{position:absolute;left:0;right:0;bottom:0;height:190px;background:
+ radial-gradient(80% 60% at 20% 100%,#2C2550 0 60%,transparent 61%),
+ radial-gradient(70% 55% at 85% 100%,#3A2F66 0 60%,transparent 61%)}
+.pc .pill{position:relative;display:inline-block;background:rgba(255,255,255,.22);backdrop-filter:blur(8px);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600}
+.pc h1{position:absolute;left:24px;bottom:70px;margin:0;font-size:68px;font-weight:900;letter-spacing:-.03em;line-height:1}
+.pc .csub{position:absolute;left:26px;bottom:38px;font-size:15px;font-weight:600;opacity:.92}
+.pc .chips{display:flex;gap:8px;padding:18px 20px 4px;overflow:hidden}
+.pc .chip{flex:none;background:#fff;border-radius:14px;padding:10px 12px;font-size:11px;color:#7A7494;box-shadow:0 4px 14px rgba(30,27,58,.07)}
+.pc .chip b{display:block;color:#1E1B3A;font-size:14px}
+.pc .day{margin:22px 20px 12px;display:flex;align-items:center;gap:12px}
+.pc .badge{background:#1E1B3A;color:#FFE7A8;border-radius:14px;padding:8px 12px;font-weight:900;font-size:20px;line-height:1}
+.pc .badge small{display:block;font-size:9px;letter-spacing:.18em;font-weight:700;color:#FF9C6B}
+.pc .dt{font-size:20px;font-weight:800}
+.pc .dt small{display:block;font-size:12px;color:#7A7494;font-weight:500}
+.pc .card{margin:0 20px 14px;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px rgba(30,27,58,.08)}
+.pc .ph{height:150px;background:linear-gradient(160deg,#7FD1C7,#3E8FB0);position:relative}
+.pc .ph::after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:radial-gradient(70% 90% at 40% 100%,#2D6E82 0 60%,transparent 61%)}
+.pc .time{position:absolute;left:12px;top:12px;background:#fff;color:#1E1B3A;font-size:11px;font-weight:700;padding:5px 9px;border-radius:999px;z-index:1}
+.pc .bd{padding:14px 16px 16px}
+.pc .nm{font-size:18px;font-weight:800}
+.pc .ds{font-size:13px;line-height:1.6;color:#5C5776;margin-top:4px}
+.pc .tg{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.pc .tg span{font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;background:#FFF1E4;color:#D9622B}
+.pc .tg span.g{background:#E7F6F2;color:#1F8A75}
+.pc .nophoto{display:flex;gap:14px;padding:16px}
+.pc .nophoto .ic{flex:none;width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#FFB46B,#E0507A);display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px;font-weight:900}
+.pc .walk{margin:-4px 20px 14px 52px;font-size:11px;color:#9A94B4;border-left:2px dashed #E3DDEE;padding:4px 0 4px 12px}
+</style>
+
+<div class="sd-row">
+
+<!-- A -->
+<div class="sd-col">
+ <div class="phone pa">
+  <div class="cov">
+   <div class="kick"><span>Travel Journal</span><span>No. 08</span></div>
+   <h1>杭州</h1>
+   <div class="sub">二日 · 湖山之间</div>
+   <div class="meta">
+    <div>日期<b>8月20日 — 21日</b></div>
+    <div>同行<b>一家三口</b></div>
+    <div>预算<b>¥3,000</b></div>
+    <div>出发<b>上海 · 高铁 1h</b></div>
+   </div>
+  </div>
+  <div class="day"><div class="dn">01</div><div class="dt"><small>Day One · 8.20</small>西湖经典</div></div>
+  <div class="stop">
+   <div class="ph"></div>
+   <div class="time">09:00 — 12:00</div>
+   <div class="nm">西湖</div>
+   <div class="ds">从断桥沿白堤慢走到孤山，上午的光最柔，适合拍照。</div>
+   <div class="tags">免费 · 步行 · 断桥入口</div>
+  </div>
+  <div class="walk">— 步行 15 分钟 —</div>
+  <div class="stop">
+   <div class="nophoto"><div class="glyph">楼</div><div>
+    <div class="time">12:00 — 13:30</div>
+    <div class="nm">楼外楼</div>
+    <div class="ds">西湖醋鱼、龙井虾仁。建议提前取号。</div>
+    <div class="tags">★ 4.6 · 人均 ¥120</div>
+   </div></div>
+  </div>
+ </div>
+ <div class="sd-pick option" data-choice="a" onclick="toggleSelect(this)"><div class="letter">A</div><div class="content"><h3>纸本旅志</h3><p>像一本精装旅行杂志：暖米色纸感、宋体大标题、细线分隔、朱红点缀。安静、有质感，长辈也看得清。</p></div></div>
+</div>
+
+<!-- B -->
+<div class="sd-col">
+ <div class="phone pb">
+  <div class="cov">
+   <div class="vt">杭州</div>
+   <div class="vs">二日 · 湖山之间</div>
+   <div class="seal">西湖<br>之旅</div>
+   <div class="cmeta">8.20 — 8.21<br>一家三口 · 预算 ¥3,000<br>上海出发 · 高铁一小时</div>
+  </div>
+  <div class="day"><div class="n">第 一 日</div><div class="t">西湖经典</div><div class="ln"></div></div>
+  <div class="stop">
+   <div class="ph"></div>
+   <div class="row"><div class="nm">西湖</div><div class="time">09:00–12:00</div></div>
+   <div class="ds">从断桥沿白堤慢走到孤山，上午的光最柔。</div>
+  </div>
+  <div class="stop">
+   <div class="nophoto"><div class="big">食</div>
+    <div class="row" style="margin-top:0"><div class="nm">楼外楼</div><div class="time">12:00–13:30</div></div>
+    <div class="ds">西湖醋鱼、龙井虾仁。人均一百二，建议提前取号。</div>
+   </div>
+  </div>
+ </div>
+ <div class="sd-pick option" data-choice="b" onclick="toggleSelect(this)"><div class="letter">B</div><div class="content"><h3>水墨留白</h3><p>东方极简：大量留白、竖排标题、印章红、黑白灰照片处理。最有"意境"，但信息密度最低。</p></div></div>
+</div>
+
+<!-- C -->
+<div class="sd-col">
+ <div class="phone pc">
+  <div class="cov"><div class="sun"></div><div class="hill"></div>
+   <span class="pill">✦ 一家三口 · 2 天</span>
+   <h1>杭州</h1><div class="csub">湖山之间的两天</div>
+  </div>
+  <div class="chips">
+   <div class="chip">日期<b>8.20–21</b></div><div class="chip">预算<b>¥3,000</b></div><div class="chip">天气<b>☀ 31°</b></div><div class="chip">交通<b>高铁</b></div>
+  </div>
+  <div class="day"><div class="badge"><small>DAY</small>01</div><div class="dt">西湖经典<small>周三 · 8月20日</small></div></div>
+  <div class="card"><div class="ph"><span class="time">09:00 – 12:00</span></div>
+   <div class="bd"><div class="nm">西湖</div><div class="ds">从断桥沿白堤慢走到孤山，上午的光最柔。</div>
+   <div class="tg"><span class="g">免费</span><span>步行游览</span></div></div></div>
+  <div class="walk">🚶 步行 15 分钟</div>
+  <div class="card"><div class="nophoto"><div class="ic">食</div><div>
+   <div class="nm">楼外楼</div><div class="ds">西湖醋鱼、龙井虾仁，建议提前取号。</div>
+   <div class="tg"><span>★ 4.6</span><span>人均 ¥120</span><span>12:00</span></div></div></div></div>
+ </div>
+ <div class="sd-pick option" data-choice="c" onclick="toggleSelect(this)"><div class="letter">C</div><div class="content"><h3>晴日明信片</h3><p>明亮有活力：日落渐变封面、圆角卡片、彩色标签。最像好用的 App，孩子和年轻人会喜欢。</p></div></div>
+</div>
+
+</div>

@@ -1,0 +1,84 @@
+<h2>网页端 · 水墨留白版</h2>
+<p class="subtitle">上：输入页（一句话为主，天数/人数/预算等收在"细节"里，默认收起）。下：生成中（一条墨线从左往右走，九个步骤像落款一样逐个点亮）。生成完直接全屏打开手册。有不喜欢的地方直接说。</p>
+
+<style>
+.wb{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",serif;color:#1C1C1C;background:#FBFAF7;border:1px solid #E3E0D9;border-radius:6px;overflow:hidden;margin:18px 0}
+.wb .sans{font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.wb .top{display:flex;justify-content:space-between;align-items:center;padding:18px 40px;font-size:15px;letter-spacing:.3em}
+.wb .top .seal{display:inline-flex;width:26px;height:26px;background:#C23B22;color:#FBFAF7;font-size:11px;align-items:center;justify-content:center;border-radius:2px;margin-right:10px;letter-spacing:0;line-height:1.05;text-align:center}
+.wb .top .r{font-size:12px;letter-spacing:.15em;color:#999}
+.wb .hero{position:relative;padding:70px 40px 50px;min-height:470px;background:
+ radial-gradient(70% 35% at 80% 100%,#E6E3DC 0 50%,transparent 51%),
+ radial-gradient(55% 28% at 10% 100%,#DAD6CD 0 50%,transparent 51%),
+ radial-gradient(40% 22% at 55% 100%,#CEC9BF 0 50%,transparent 51%),#FBFAF7}
+.wb .vt{position:absolute;right:70px;top:56px;writing-mode:vertical-rl;font-size:15px;letter-spacing:.6em;color:#888}
+.wb h1{font-size:44px;font-weight:900;letter-spacing:.12em;margin:0 0 10px}
+.wb .lead{font-size:15px;color:#777;letter-spacing:.08em;margin-bottom:42px}
+.wb .ask{max-width:640px;border-bottom:1.5px solid #1C1C1C;display:flex;align-items:flex-end;gap:16px;padding-bottom:12px}
+.wb .ask .in{flex:1;font-size:22px;color:#1C1C1C;letter-spacing:.04em;min-height:34px}
+.wb .ask .in .caret{display:inline-block;width:1.5px;height:24px;background:#C23B22;vertical-align:-4px;margin-left:2px}
+.wb .go{flex:none;background:#1C1C1C;color:#FBFAF7;padding:11px 22px;font-size:15px;letter-spacing:.3em}
+.wb .ex{display:flex;gap:22px;margin-top:16px;font-size:13px;color:#999;letter-spacing:.06em}
+.wb .ex span{border-bottom:1px dotted #CFCBC2;padding-bottom:2px}
+.wb .more{margin-top:34px;font-size:13px;letter-spacing:.2em;color:#555}
+.wb .more b{color:#C23B22;font-weight:400;margin-right:6px}
+.wb .fields{display:grid;grid-template-columns:repeat(4,1fr);gap:0;max-width:640px;margin-top:14px;border-top:1px solid #E3E0D9}
+.wb .fields div{padding:10px 12px 10px 0;border-bottom:1px solid #E3E0D9}
+.wb .fields .k{font-size:11px;color:#999;letter-spacing:.2em}
+.wb .fields .v{font-size:16px;margin-top:2px}
+
+.wb.prog .hero{min-height:360px}
+.wb .city{font-size:56px;font-weight:900;letter-spacing:.25em}
+.wb .now{font-size:15px;color:#777;letter-spacing:.1em;margin-top:6px}
+.wb .line{position:relative;max-width:760px;margin-top:50px;height:60px}
+.wb .line .base{position:absolute;left:0;right:0;top:14px;height:1px;background:#E3E0D9}
+.wb .line .ink{position:absolute;left:0;width:58%;top:13px;height:3px;background:linear-gradient(90deg,#1C1C1C 85%,rgba(28,28,28,.2));border-radius:2px}
+.wb .line .st{position:absolute;top:5px;transform:translateX(-50%);text-align:center}
+.wb .line .st i{display:block;width:18px;height:18px;border-radius:50%;border:1px solid #CFCBC2;background:#FBFAF7;margin:0 auto}
+.wb .line .st.done i{background:#1C1C1C;border-color:#1C1C1C}
+.wb .line .st.cur i{background:#C23B22;border-color:#C23B22;box-shadow:0 0 0 5px rgba(194,59,34,.15)}
+.wb .line .st span{display:block;margin-top:8px;font-size:11.5px;color:#999;letter-spacing:.1em;white-space:nowrap}
+.wb .line .st.done span{color:#555}.wb .line .st.cur span{color:#C23B22}
+.wb .log{max-width:760px;margin-top:26px;font-size:13px;line-height:2;color:#888}
+.wb .log b{color:#1C1C1C;font-weight:500}
+.wb .cancel{margin-top:22px;font-size:13px;color:#999;letter-spacing:.2em;border-bottom:1px solid #CFCBC2;display:inline-block}
+</style>
+
+<div class="wb">
+ <div class="top"><span><span class="seal">行<br>旅</span>行旅手记</span><span class="r sans">浅色 · 深色</span></div>
+ <div class="hero">
+  <div class="vt">一句话 · 一本手册</div>
+  <h1>想去哪里？</h1>
+  <div class="lead">说一句心里的想法，剩下的交给我：去哪、怎么走、住哪、吃什么、花多少。</div>
+  <div class="ask"><div class="in">带爸妈去杭州，两天，慢一点<span class="caret"></span></div><div class="go">落笔生成</div></div>
+  <div class="ex sans"><span>浙江周末自驾</span><span>成都美食三日</span><span>北京亲子游</span><span>大理洱海环线</span></div>
+  <div class="more"><b>＋</b>细节（可不填，AI 会从你的话里读出来）</div>
+  <div class="fields">
+   <div><div class="k">天数</div><div class="v">2 天</div></div>
+   <div><div class="k">人数</div><div class="v">3 人</div></div>
+   <div><div class="k">总预算</div><div class="v">¥3,000</div></div>
+   <div><div class="k">出发</div><div class="v">上海</div></div>
+  </div>
+ </div>
+</div>
+
+<div class="wb prog">
+ <div class="top"><span><span class="seal">行<br>旅</span>行旅手记</span><span class="r sans">生成中 · 约 2 分钟</span></div>
+ <div class="hero">
+  <div class="city">杭州</div>
+  <div class="now">正在比较三家酒店离西湖的步行距离…</div>
+  <div class="line"><div class="base"></div><div class="ink"></div>
+   <div class="st done" style="left:0%"><i></i><span>解析</span></div>
+   <div class="st done" style="left:12.5%"><i></i><span>调研</span></div>
+   <div class="st done" style="left:25%"><i></i><span>选点</span></div>
+   <div class="st done" style="left:37.5%"><i></i><span>定位</span></div>
+   <div class="st done" style="left:50%"><i></i><span>美食</span></div>
+   <div class="st cur" style="left:62.5%"><i></i><span>住处</span></div>
+   <div class="st" style="left:75%"><i></i><span>报价</span></div>
+   <div class="st" style="left:87.5%"><i></i><span>叮嘱</span></div>
+   <div class="st" style="left:100%"><i></i><span>成册</span></div>
+  </div>
+  <div class="log sans"><b>选点</b> · 从 42 个候选里挑了 7 处，避开 2 家口碑差的店<br><b>定位</b> · 全部地点已在高德地图上找到</div>
+  <div class="cancel sans">取消</div>
+ </div>
+</div>
