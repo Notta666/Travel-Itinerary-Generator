@@ -53,3 +53,56 @@ def test_transport_and_tickets():
     assert t["legs"][0]["dep"] == "上海" and t["legs"][0]["price"] == 73.0 and "高铁" in t["legs"][0]["method"]
     tk = v.build_tickets(it, fly)
     assert tk[0]["name"] == "灵隐寺" and tk[0]["price"] == "¥75" and tk[0]["pv"][0]["text"].startswith("门票：飞猪 FlyAI")
+
+
+AMAP = {1: [{"name": "西湖国宾馆(杨公堤店)", "location": "120.1,30.2", "rating": "4.8", "cost": "980", "distance": 300, "tel": ""},
+            {"name": "湖滨28酒店", "location": "120.2,30.3", "rating": "", "cost": "", "distance": 0, "tel": ""}]}
+FLY = {"hotel": {"items": [{"name": "西湖国宾馆", "price": 900.0, "main_pic": "https://p/1.jpg", "jump_url": "https://f/1"},
+                           {"name": "某民宿", "price": 300.0, "main_pic": "", "jump_url": ""}],
+                 "price_meta": None}}
+
+
+def test_hotels_merge_and_more():
+    h, items = v.build_hotels(AMAP, FLY, city="杭州", accommodation="")
+    opts = h["days"][0]["options"]
+    assert opts[0]["price"] == "¥900/晚" and opts[0]["book_url"] == "https://f/1" and opts[0]["selected"]
+    assert opts[1]["price"] == "暂无报价" and opts[1]["rating"] == ""
+    assert [i["name"] for i in h["more"][0]["items"]] == ["某民宿"]
+    assert {(i["type"], i["hIdx"]) for i in items} == {("hotel", 0), ("hotel", 1)}
+
+
+def test_budget_user_vs_estimated():
+    h, _ = v.build_hotels(AMAP, FLY, city="杭州", accommodation="")
+    legs = [{"price": 73.0}]
+    tickets = [{"price_min": 75}]
+    days = [{"items": [{"kind": "food", "tags": ["人均60"]}]}]
+    b = v.build_budget(hotels=h, legs=legs, tickets=tickets, days=days, people_count=3,
+                       budget="共3000元", budget_estimated=False)
+    assert [p["key"] for p in b["parts"]] == ["住宿", "交通", "门票", "餐饮"]
+    assert b["total"] == 900 * 2 + 73 * 3 + 75 * 3 + 60 * 3
+    assert b["user_budget_str"] == "¥3,000" and b["has_estimate"] and "含 AI 估算，请核实" in b["basis"]
+    b2 = v.build_budget(hotels=h, legs=legs, tickets=tickets, days=days, people_count=3,
+                        budget="共3000元", budget_estimated=True)
+    assert b2["user_budget_str"] == ""
+    assert v.build_budget(hotels={"days": [], "more": []}, legs=[], tickets=[], days=[], people_count=2,
+                          budget="", budget_estimated=False) is None
+
+
+def test_budget_estimated_plumbing():
+    import inspect
+    from utils import brochure
+    assert inspect.signature(brochure.generate).parameters["budget_estimated"].default is False
+    assert inspect.signature(brochure.generate_brochure).parameters["budget_estimated"].default is False
+
+
+def test_none_inputs_do_not_crash():
+    days, _ = v.build_days([{"day": 1, "pois": None, "foods": None}], {}, None)
+    assert days[0]["items"] == []
+    t = v.build_transport({"available": True, "flight": None, "train": None, "hotel": None,
+                           "transport_legs": [{"label": None, "type": "train",
+                                               "items": [{"price": 10}]}]})
+    assert t["legs"]
+    assert v.build_tickets([{"day": 1, "pois": [{"name": "A"}]}], {"tickets": {"A": "bad"}}) == []
+    assert v.build_weather({"success": True, "forecast": []})["title"] == "天气"
+    h, _ = v.build_hotels({1: [{"name": "X", "location": "1,2"}]}, {"hotel": None}, city="杭州", accommodation="")
+    assert h["more"] == []

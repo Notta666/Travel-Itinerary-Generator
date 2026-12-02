@@ -221,7 +221,7 @@ def _validation_removed(validation):
 
 
 def generate_brochure(itinerary, city, food_highlights=None, overall_note="",
-                       transport="", accommodation="", budget="", preference="", tips=None, weather=None, start_city="", people_count=2, flyai_prices=None, research_source="", validation=None, export_base=""):
+                       transport="", accommodation="", budget="", preference="", tips=None, weather=None, start_city="", people_count=2, flyai_prices=None, research_source="", validation=None, export_base="", budget_estimated=False):
     """生成「图文手册+交互地图」单文件HTML，含交通/住宿/预算等"""
     itinerary = _deduplicate_itinerary(itinerary)
     date_range_str = ""
@@ -880,7 +880,7 @@ def generate_brochure(itinerary, city, food_highlights=None, overall_note="",
     return html
 
 
-def generate(city="上海", itinerary=None, food_highlights=None, overall_note="", transport="", accommodation="", budget="", preference="", tips=None, weather=None, start_city="", people_count=2, start_date="", flyai_prices=None, research_source="", validation=None):
+def generate(city="上海", itinerary=None, food_highlights=None, overall_note="", transport="", accommodation="", budget="", preference="", tips=None, weather=None, start_city="", people_count=2, start_date="", flyai_prices=None, research_source="", validation=None, budget_estimated=False):
     if not itinerary:
         print("⚠️ 无行程数据")
         return None
@@ -892,7 +892,7 @@ def generate(city="上海", itinerary=None, food_highlights=None, overall_note="
     # 导出文件（.ics/.gpx/.kml）与手册同名同目录，手册内用相对链接指向它们
     export_base = os.path.splitext(os.path.basename(path))[0]
     html = generate_brochure(itinerary, city, food_highlights, overall_note,
-                            transport, accommodation, budget, preference, tips, weather, start_city, people_count, flyai_prices=flyai_prices, research_source=research_source, validation=validation, export_base=export_base)
+                            transport, accommodation, budget, preference, tips, weather, start_city, people_count, flyai_prices=flyai_prices, research_source=research_source, validation=validation, export_base=export_base, budget_estimated=budget_estimated)
     with open(path, "w", encoding="utf-8") as f:
         f.write(html)
     print(f"✅ 旅游手册(含地图)已生成: {path}")

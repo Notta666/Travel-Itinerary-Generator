@@ -134,6 +134,7 @@ def _run_pipeline_task(task_id, goal_text, enabled_steps=None, people=None, budg
         else:
             total_est = 1500 * ui_people * max(final_days or 2, 1)
             ui_budget_str = f"共{total_est}元"
+            prefs["budget_estimated"] = True
 
         prefs["people_count"] = ui_people
         prefs["budget"] = ui_budget_str

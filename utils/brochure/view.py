@@ -5,6 +5,7 @@
 逻辑搬自 utils/brochure/__init__.py 的旧 f-string 实现。
 """
 import datetime
+import math
 import re
 import urllib.parse
 
@@ -153,8 +154,8 @@ def build_days(itinerary, photo_cache, weather):
     photo_cache = photo_cache or {}
     forecast = (weather or {}).get("forecast") or []
     for di, day in enumerate(itinerary or []):
-        slots = [{"type": "sight", "data": p} for p in day.get("pois", [])]
-        slots += [{"type": "food", "data": f} for f in day.get("foods", [])]
+        slots = [{"type": "sight", "data": p} for p in day.get("pois") or []]
+        slots += [{"type": "food", "data": f} for f in day.get("foods") or []]
         slots.sort(key=_slot_key)
         date_label = ""
         if di < len(forecast):
@@ -192,7 +193,7 @@ def build_weather(weather):
         return None
     if weather.get("success"):
         return {
-            "title": f"{weather.get('city', '')} 天气",
+            "title": f"{weather['city']} 天气" if weather.get("city") else "天气",
             "days": [{"date": str(d.get("date", ""))[5:], "weather": str(d.get("day_weather", "")),
                       "temp": str(d.get("temp_range", ""))}
                      for d in (weather.get("forecast") or [])[:7]],
@@ -211,7 +212,7 @@ def _leg(leg, bk):
     bucket = bk.get(leg.get("type", ""), {})
     bucket = bucket if isinstance(bucket, dict) else {}
     pv = pv_view(leg.get("schedule_meta") or bucket.get("schedule_meta"),
-                 f"{leg.get('label', '交通')} 班次与价格", "div")
+                 f"{leg.get('label') or '交通'} 班次与价格", "div")
     bi = items[0]
     segs = bi.get("segments") or bi.get("journeys") or []
     duration, dep_time, arr_time = "", "-", "-"
@@ -223,7 +224,7 @@ def _leg(leg, bk):
             dep_time = dt.split(" ")[1][:5] if " " in dt else dt
         if at:
             arr_time = at.split(" ")[1][:5] if " " in at else at
-    label = leg.get("label", "")
+    label = leg.get("label") or ""
     day_str, route = "-", label
     if label.lower().startswith("day"):
         parts = label.split(" ", 2)
@@ -265,8 +266,8 @@ def build_transport(flyai_prices, *, start_city="", city="", accommodation="", t
     if has_bk:
         tlegs = list(bk.get("transport_legs") or [])
         if not tlegs:
-            lt = "flight" if bk.get("flight", {}).get("items") else (
-                "train" if bk.get("train", {}).get("items") else "")
+            lt = "flight" if (bk.get("flight") or {}).get("items") else (
+                "train" if (bk.get("train") or {}).get("items") else "")
             if lt:
                 first = str(city or "").replace("，", ",").split(",")[0]
                 route = f"{start_city}-{first}" if start_city else "出发地-目的地"
@@ -294,10 +295,10 @@ def build_tickets(itinerary, flyai_prices):
     tks = (flyai_prices or {}).get("tickets") or {}
     out = []
     for day in itinerary or []:
-        for poi in day.get("pois", []):
+        for poi in day.get("pois") or []:
             n = poi["name"]
             t = tks.get(n) or {}
-            if not t or t.get("source") == "fail" or not t.get("price_min"):
+            if not isinstance(t, dict) or not t or t.get("source") == "fail" or not t.get("price_min"):
                 continue
             pm = t["price_min"]
             hours = t.get("open_hours", "")
@@ -325,3 +326,189 @@ def build_tips(tips):
     if tips.get("emergency"):
         out.append({"label": "应急", "text": str(tips["emergency"])})
     return out
+
+
+# ---------------------------------------------------------------- 住处 / 花费
+_NUM = re.compile(r"\d+(?:\.\d+)?")
+
+
+def _first_num(text):
+    m = _NUM.search(str(text or "").replace(",", ""))
+    return float(m.group()) if m else None
+
+
+def _name_match(a, b):
+    from utils.brochure import _normalize_name
+    na, nb = _normalize_name(a), _normalize_name(b)
+    if not na or not nb:
+        return False
+    if na == nb:
+        return True
+    short, long_ = (na, nb) if len(na) <= len(nb) else (nb, na)
+    return len(short) >= 2 and short in long_
+
+
+def _hotel_loc(loc):
+    try:
+        if isinstance(loc, str) and "," in loc:
+            a, b = loc.split(",", 1)
+            return [float(a), float(b)]
+        if isinstance(loc, (list, tuple)) and len(loc) >= 2:
+            return [float(loc[0]), float(loc[1])]
+    except (ValueError, TypeError):
+        pass
+    return None
+
+
+def _fliggy_url(name):
+    return f"https://hotel.fliggy.com/hotel_detail2.htm?keywords={urllib.parse.quote(str(name or ''))}"
+
+
+def build_hotels(hotel_cache, flyai_prices, *, city, accommodation):
+    bk = flyai_prices or {}
+    days, map_items, flat = [], [], []
+    for dnum in sorted((hotel_cache or {}).keys()):
+        hs = (hotel_cache.get(dnum) or [])[:3]
+        if not hs:
+            continue
+        options = []
+        for hi, h in enumerate(hs):
+            cost = h.get("cost")
+            cost = "" if cost is None else str(cost).strip()
+            if not cost or cost in ("?", "[]"):
+                price, pv = "暂无报价", []
+            else:
+                price = f"¥{cost}"
+                pv = _pvs(pv_view(h.get("cost_meta") or provenance.stamp(
+                    cost, provenance.SOURCE_AMAP, ttl_hours=provenance.TTL_PRICE_HOURS), "价格", "div"))
+            rating = str(h.get("rating") or "")
+            dist = h.get("distance")
+            loc = _hotel_loc(h.get("location"))
+            name = str(h.get("name", ""))
+            opt = {
+                "idx": hi, "name": name,
+                "photo": clean_url(h.get("_main_pic") or h.get("main_pic") or ""),
+                "rating": "" if rating == "?" else rating,
+                "distance": f"{dist}m" if dist else "",
+                "tel": str(h.get("tel") or ""),
+                "price": price, "pv": pv,
+                "book_url": _fliggy_url(name),
+                "selected": hi == 0, "has_loc": loc is not None,
+            }
+            options.append(opt)
+            flat.append(opt)
+            if loc:
+                map_items.append({"name": name, "loc": loc, "type": "hotel", "day": dnum,
+                                  "seq": 0, "unresolved": False, "hIdx": hi})
+        days.append({"day": dnum, "cn": cn_num(dnum), "options": options})
+
+    groups = list(bk.get("hotel_groups") or [])
+    hotel = bk.get("hotel") or {}
+    if not groups and hotel.get("items"):
+        _city = accommodation or "目的地"
+        first = str(city or "").replace("，", ",").split(",")[0]
+        if first:
+            _city = first
+        groups = [{"city": _city, "items": hotel["items"], "price_meta": hotel.get("price_meta")}]
+    more = []
+    for hg in groups:
+        meta = hg.get("price_meta") or hotel.get("price_meta")
+        gpv = _pvs(pv_view(meta, "酒店价格", "div"))
+        rest = []
+        for fh in hg.get("items") or []:
+            fname = fh.get("name") or ""
+            raw = fh.get("price")
+            if isinstance(raw, (int, float)):
+                pstr = f"¥{raw:.0f}/晚"
+            elif raw:
+                pstr = f"¥{raw}/晚"
+            else:
+                pstr = "暂无报价"
+            matched = [o for o in flat if _name_match(fname, o["name"])]
+            if matched:
+                for o in matched:
+                    if pstr != "暂无报价":
+                        o["price"], o["pv"] = pstr, list(gpv)
+                    if not o["photo"]:
+                        o["photo"] = clean_url(fh.get("main_pic") or "")
+                    if fh.get("jump_url"):
+                        o["book_url"] = clean_url(fh["jump_url"])
+            else:
+                rest.append({"name": str(fname or "酒店"), "photo": clean_url(fh.get("main_pic") or ""),
+                             "price": pstr, "star": str(fh.get("star") or ""),
+                             "book_url": clean_url(fh.get("jump_url") or "") or _fliggy_url(fname)})
+        if rest:
+            more.append({"city": str(hg.get("city", "")), "pv": list(gpv), "items": rest})
+    return {"days": days, "more": more}, map_items
+
+
+def parse_user_budget_total(budget, days, people):
+    """用户填写的预算 → 总额（daily * days * people）；解析不出返回 None。"""
+    budget = str(budget or "")
+    days_n, ppl = max(int(days or 1), 1), max(int(people or 1), 1)
+    nums = [int(n) for n in re.findall(r"\d+", budget.replace(",", "")) if int(n) >= 100]
+    if not nums:
+        return None
+    val = max(nums)
+    is_daily = any(x in budget for x in ["天", "日", "daily", "每天", "每日"])
+    is_pp = any(x in budget for x in ["人均", "每人", "每人每天", "人均每天", "单人", "/人"])
+    sp = ppl
+    m = re.search(r"(\d+|两|三|四|五|六)人", budget)
+    if m:
+        w = m.group(1)
+        sp = {"两": 2, "三": 3, "四": 4, "五": 5, "六": 6}.get(w) or (int(w) if w.isdigit() else sp)
+    if is_daily:
+        daily = val if is_pp else val // max(sp, 1)
+    else:
+        daily = val // days_n if is_pp else val // (max(sp, 1) * days_n)
+    if daily <= 0:
+        return None
+    return daily * days_n * ppl
+
+
+def _food_price(tags):
+    for t in tags or []:
+        t = str(t)
+        if t.startswith("★"):
+            continue
+        n = _first_num(t)
+        if n is not None:
+            return n
+    return None
+
+
+def build_budget(*, hotels, legs, tickets, days, people_count, budget, budget_estimated):
+    people = max(int(people_count or 1), 1)
+    rooms = max(1, math.ceil(people / 2))
+    lodging = 0.0
+    for d in (hotels or {}).get("days") or []:
+        sel = next((o for o in d.get("options") or [] if o.get("selected")), None)
+        n = _first_num(sel.get("price")) if sel else None
+        if n:
+            lodging += n * rooms
+    transport = sum(float(lg["price"]) for lg in legs or [] if lg.get("price")) * people
+    tix = 0.0
+    for t in tickets or []:
+        try:
+            tix += float(t.get("price_min") or 0)
+        except (TypeError, ValueError):
+            pass
+    tix *= people
+    food = 0.0
+    for d in days or []:
+        for it in d.get("items") or []:
+            if it.get("kind") == "food":
+                food += _food_price(it.get("tags")) or 0
+    food *= people
+    raw = [("住宿", lodging, False), ("交通", transport, False), ("门票", tix, False), ("餐饮", food, True)]
+    raw = [(k, int(round(a)), e) for k, a, e in raw if a > 0]
+    total = sum(a for _, a, _ in raw)
+    if total <= 0:
+        return None
+    parts = [{"key": k, "amount": a, "amount_str": f"¥{a:,}", "estimate": e,
+              "pct": round(a * 100 / total)} for k, a, e in raw]
+    has_est = any(p["estimate"] for p in parts)
+    basis = f"按首选住处、{people} 人计" + (" · 含 AI 估算，请核实" if has_est else "")
+    ub = "" if budget_estimated else parse_user_budget_total(budget, len(days or []), people)
+    return {"total": total, "total_str": f"¥{total:,}", "user_budget_str": f"¥{ub:,}" if ub else "",
+            "parts": parts, "has_estimate": has_est, "basis": basis}
