@@ -1,0 +1,9 @@
+{% from "partials/_macros.html" import sh %}
+{% if tips %}
+<section class="sec" id="tips">
+  {{ sh(ns, '叮嘱') }}
+  {% for t in tips %}
+  <div class="tip"><span class="k">{{ t.label }}</span><span>{{ t.text }}</span></div>
+  {% endfor %}
+</section>
+{% endif %}

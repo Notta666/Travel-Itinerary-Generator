@@ -1,0 +1,7 @@
+{% from "partials/_macros.html" import sh %}
+{% if food_highlights %}
+<section class="sec" id="food">
+  {{ sh(ns, '必吃') }}
+  {% for f in food_highlights %}<div class="fd">{{ f }}</div>{% endfor %}
+</section>
+{% endif %}

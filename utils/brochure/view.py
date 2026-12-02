@@ -97,6 +97,8 @@ def date_range_label(weather):
     try:
         d1 = datetime.datetime.strptime(fc[0]["date"], "%Y-%m-%d")
         d2 = datetime.datetime.strptime(fc[-1]["date"], "%Y-%m-%d")
+        if d1 == d2:
+            return f"{d1.month}月{d1.day}日"
         if d1.month == d2.month:
             return f"{d1.month}月{d1.day}日—{d2.day}日"
         return f"{d1.month}月{d1.day}日—{d2.month}月{d2.day}日"
@@ -394,6 +396,7 @@ def build_hotels(hotel_cache, flyai_prices, *, city, accommodation):
                 "price": price, "pv": pv,
                 "book_url": _fliggy_url(name),
                 "selected": hi == 0, "has_loc": loc is not None,
+                "watermark": _watermark(name),
             }
             options.append(opt)
             flat.append(opt)
@@ -432,9 +435,10 @@ def build_hotels(hotel_cache, flyai_prices, *, city, accommodation):
                     if not o["photo"]:
                         o["photo"] = clean_url(fh.get("main_pic") or "")
                     if fh.get("jump_url"):
-                        o["book_url"] = clean_url(fh["jump_url"])
+                        o["book_url"] = clean_url(fh["jump_url"]) or o["book_url"]
             else:
-                rest.append({"name": str(fname or "酒店"), "photo": clean_url(fh.get("main_pic") or ""),
+                rest.append({"name": str(fname or "酒店"), "watermark": _watermark(fname or "酒店"),
+                             "photo": clean_url(fh.get("main_pic") or ""),
                              "price": pstr, "star": str(fh.get("star") or ""),
                              "book_url": clean_url(fh.get("jump_url") or "") or _fliggy_url(fname)})
         if rest:
@@ -512,3 +516,54 @@ def build_budget(*, hotels, legs, tickets, days, people_count, budget, budget_es
     ub = "" if budget_estimated else parse_user_budget_total(budget, len(days or []), people)
     return {"total": total, "total_str": f"¥{total:,}", "user_budget_str": f"¥{ub:,}" if ub else "",
             "parts": parts, "has_estimate": has_est, "basis": basis}
+
+
+# ---------------------------------------------------------------- 总装
+_NUMERALS = "0123456789¥,"
+
+
+def build_view(itinerary, city, *, photo_cache, hotel_cache, food_highlights, transport,
+               accommodation, budget, budget_estimated, preference, tips, weather, start_city,
+               people_count, flyai_prices, research_source, validation_removed, export_base,
+               generated_ts):
+    """把取数结果整理成模板视图 dict（纯数据，无网络、无 HTML、不转义）。"""
+    itinerary = itinerary or []
+    days, day_map_items = build_days(itinerary, photo_cache, weather)
+    hotels, hotel_map_items = build_hotels(hotel_cache, flyai_prices, city=city,
+                                           accommodation=accommodation)
+    transport_view = build_transport(flyai_prices, start_city=start_city, city=city,
+                                     accommodation=accommodation, transport=transport)
+    tickets = build_tickets(itinerary, flyai_prices)
+    budget_view = build_budget(hotels=hotels, legs=transport_view["legs"], tickets=tickets,
+                               days=days, people_count=people_count, budget=budget,
+                               budget_estimated=budget_estimated)
+    cover = build_cover(
+        city, num_days=len(itinerary) if itinerary else 2, date_range=date_range_label(weather),
+        people_count=people_count, budget=budget, budget_estimated=budget_estimated,
+        start_city=start_city, transport=transport, preference=preference,
+        accommodation=accommodation)
+    # 粗体（Black 字重）用字：封面城市、总额、无图文字卡水印（含图片加载失败时由脚本换上的那一个字）
+    heavy = [cover["city"], "·".join(cover["cities"]), _NUMERALS]
+    if budget_view:
+        heavy.append(budget_view["total_str"])
+    heavy += [it["watermark"] for d in days for it in d["items"]]
+    heavy += [o["watermark"] for d in hotels["days"] for o in d["options"]]
+    heavy += [it["watermark"] for g in hotels["more"] for it in g["items"]]
+    return {
+        "cover": cover,
+        "days": days,
+        "map_items": day_map_items + hotel_map_items,
+        "map_days": [d["num"] for d in days],
+        "hotels": hotels,
+        "tickets": tickets,
+        "budget": budget_view,
+        "weather": build_weather(weather),
+        "transport": transport_view,
+        "food_highlights": [str(h) for h in (food_highlights or []) if h][:6],
+        "tips": build_tips(tips),
+        "research_source": research_source or "",
+        "validation_removed": validation_removed or 0,
+        "export_base": export_base or "",
+        "generated_ts": generated_ts or "",
+        "heavy_text": "".join(heavy),
+    }

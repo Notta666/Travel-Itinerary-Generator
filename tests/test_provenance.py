@@ -393,7 +393,7 @@ class TestBrochureProvenance:
 
     def test_unverified_poi_flagged(self, html):
         assert "未在地图中检索到，请核实" in html
-        assert html.count('<span class="t tr">⚠️ 未在地图中检索到，请核实</span>') == 1
+        assert html.count('<span class="tag warn">未在地图中检索到，请核实</span>') == 1
 
     def test_data_notes_footer(self, html):
         assert 'id="data-note"' in html and "数据说明" in html

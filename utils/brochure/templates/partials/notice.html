@@ -1,0 +1,6 @@
+{% if research_source == 'default_pois' or validation_removed %}
+<section class="notice sans">
+  {% if research_source == 'default_pois' %}<p><span class="tag warn">提示</span>景点数据来源：内置推荐库（未连接小红书）</p>{% endif %}
+  {% if validation_removed %}<p><span class="tag warn">提示</span>已移除 {{ validation_removed }} 项未经验证的地点</p>{% endif %}
+</section>
+{% endif %}

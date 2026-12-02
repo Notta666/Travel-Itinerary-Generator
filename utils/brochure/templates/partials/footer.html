@@ -1,0 +1,9 @@
+<footer class="foot" id="data-note">
+  <h2>数据说明</h2>
+  <ul>
+    {% for item in data_notes %}
+    <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+  <p class="credit">行旅手记 · 地理数据 © 高德地图 · 生成于 {{ generated_ts }}</p>
+</footer>

@@ -208,11 +208,10 @@ def test_deliver_export_failure_is_warning_only(tmp_path, capsys):
 # ---------------------------------------------------- 手册模板 / webapp
 def test_brochure_template_has_export_buttons_and_print_css():
     from utils.brochure.renderer import render_brochure
-    html = render_brochure(
-        city="上海", trip_label="二日深度游", date_range_str="", accommodation="", cover_extra_html="",
-        day_html="", hotel_html="", tips_html="", weather_html="", budget_html="", tickets_html="",
-        food_highlights_html="", transport_html="", day_map_labels=[], map_items_json="[]",
-        all_hotels_json="[]", research_source="", generated_ts="", export_base="上海_brochure_x")
+    html = render_brochure({
+        "cover": {"city": "上海", "cities": ["上海"], "long": False, "trip_label": "二日深度游",
+                  "date_range": "", "meta": []},
+        "export_base": "上海_brochure_x"})
     assert 'href="%E4%B8%8A%E6%B5%B7_brochure_x.ics"' in html
     assert 'href="%E4%B8%8A%E6%B5%B7_brochure_x.gpx"' in html
     assert 'href="%E4%B8%8A%E6%B5%B7_brochure_x.kml"' in html

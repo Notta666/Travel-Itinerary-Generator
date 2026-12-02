@@ -1,0 +1,40 @@
+{% from "partials/_macros.html" import pv, photo, sh %}
+{% if hotels.days or hotels.more %}
+<section class="sec" id="stay">
+  {{ sh(ns, '住处') }}
+  {% for d in hotels.days %}
+  <div class="hg">
+    <div class="hgt">第 {{ d.cn }} 日 · 住处</div>
+    {% for o in d.options %}
+    <div class="ht{{ ' sel' if o.selected }}" role="button" tabindex="0" aria-pressed="{{ 'true' if o.selected else 'false' }}" data-day="{{ d.day }}" data-idx="{{ o.idx }}" onclick="selectHotel({{ d.day }},{{ o.idx }})">
+      {{ photo(o.photo, o.watermark, o.name) }}
+      <div class="hi">
+        <div class="nm">{{ o.name }}</div>
+        <div class="hm">{% if o.rating %}★{{ o.rating }}{% endif %}{% if o.distance %}{{ ' · ' if o.rating }}距行程中心 {{ o.distance }}{% endif %}{{ ' · ' if (o.rating or o.distance) }}<b>{{ o.price }}</b></div>
+        {% if o.tel %}<div class="hm">电话 {{ o.tel }}</div>{% endif %}
+        {% for p in o.pv %}{{ pv(p) }}{% endfor %}
+        <a class="bk" href="{{ o.book_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">飞猪预订</a>
+      </div>
+      <span class="ck" aria-hidden="true"></span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  {% for g in hotels.more %}
+  <div class="hg">
+    <div class="hgt">更多可订{% if g.city %} · {{ g.city }}{% endif %}</div>
+    {% for p in g.pv %}{{ pv(p) }}{% endfor %}
+    {% for o in g['items'] %}
+    <div class="ht more">
+      {{ photo(o.photo, o.watermark, o.name) }}
+      <div class="hi">
+        <div class="nm">{{ o.name }}</div>
+        <div class="hm">{% if o.star %}{{ o.star }} · {% endif %}<b>{{ o.price }}</b></div>
+        <a class="bk" href="{{ o.book_url }}" target="_blank" rel="noopener noreferrer">飞猪预订</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}

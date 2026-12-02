@@ -1,0 +1,14 @@
+{% from "partials/_macros.html" import sh %}
+{% if budget %}
+<section class="sec" id="cost">
+  {{ sh(ns, '花费') }}
+  <div class="total">{{ budget.total_str }}{% if budget.user_budget_str %}<small>/ 预算 {{ budget.user_budget_str }}</small>{% endif %}</div>
+  <div class="bar">{% for p in budget.parts %}<i class="c{{ loop.index }}" style="flex:{{ p.amount }} 1 0"></i>{% endfor %}</div>
+  <div class="bl">
+    {% for p in budget.parts %}
+    <span><i class="dot c{{ loop.index }}"></i>{{ p.key }}{% if p.estimate %}<em class="est">估算</em>{% endif %}</span><b>{{ p.amount_str }}</b>
+    {% endfor %}
+  </div>
+  {% if budget.basis %}<p class="bs">{{ budget.basis }}</p>{% endif %}
+</section>
+{% endif %}

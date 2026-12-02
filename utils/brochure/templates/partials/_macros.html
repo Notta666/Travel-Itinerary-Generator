@@ -1,0 +1,10 @@
+{# 溯源小字：开标签与文本之间不得有空白（测试按 class="pv">… 匹配） #}
+{% macro pv(p) %}<{{ p.tag }} class="pv{{ ' stale' if p.stale }}">{{ p.text }}</{{ p.tag }}>{% endmacro %}
+
+{# 照片 / 无图文字卡。图片加载失败时由 inkNoPhoto(this) 换成同样的文字卡 #}
+{% macro photo(url, watermark, name) %}{% if url %}<img class="ph" src="{{ url }}" alt="" loading="lazy" data-w="{{ watermark }}" onerror="inkNoPhoto(this)">{% else %}<div class="nophoto"><span>{{ watermark }}</span></div>{% endif %}{% endmacro %}
+
+{% macro warn(text) %}<span class="tag warn">{{ text }}</span>{% endmacro %}
+
+{# 分节标题：序号按实际出现的区块顺序（ns 为 brochure.html 里的 namespace） #}
+{% macro sh(ns, title) %}{% set ns.i = ns.i + 1 %}<h2 class="sh"><span class="n">{{ ns.i|big }}</span><span class="t">{{ title }}</span><span class="rule"></span></h2>{% endmacro %}

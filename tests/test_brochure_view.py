@@ -68,6 +68,11 @@ def test_hotels_merge_and_more():
     assert opts[0]["price"] == "¥900/晚" and opts[0]["book_url"] == "https://f/1" and opts[0]["selected"]
     assert opts[1]["price"] == "暂无报价" and opts[1]["rating"] == ""
     assert [i["name"] for i in h["more"][0]["items"]] == ["某民宿"]
+    # 飞猪 jump_url 被 clean_url 拦成空串时，保留默认飞猪搜索链接
+    fly_bad = {"hotel": {"items": [{"name": "西湖国宾馆", "price": 900.0, "main_pic": "", "jump_url": "javascript:alert(1)"}],
+                         "price_meta": None}}
+    h2, _ = v.build_hotels(AMAP, fly_bad, city="杭州", accommodation="")
+    assert h2["days"][0]["options"][0]["book_url"].startswith("https://hotel.fliggy.com/")
     assert {(i["type"], i["hIdx"]) for i in items} == {("hotel", 0), ("hotel", 1)}
 
 

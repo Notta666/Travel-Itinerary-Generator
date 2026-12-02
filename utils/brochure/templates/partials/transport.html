@@ -1,0 +1,18 @@
+{% from "partials/_macros.html" import pv, sh %}
+{% if transport.legs or transport.lines %}
+<section class="sec" id="transport">
+  {{ sh(ns, '交通') }}
+  {% for lg in transport.legs %}
+  <div class="lg">
+    <div class="hi">
+      {% if lg.day and lg.day != '-' %}<div class="hgt">{{ lg.day|legday }}</div>{% endif %}
+      <div class="nm">{{ lg.dep }} → {{ lg.arr }}</div>
+      <div class="hm">{% set parts = [] %}{% if lg.dep_time != '-' %}{% set _ = parts.append(lg.dep_time ~ ' 出发') %}{% endif %}{% if lg.arr_time != '-' %}{% set _ = parts.append(lg.arr_time ~ ' 抵达') %}{% endif %}{% if lg.method %}{% set _ = parts.append(lg.method) %}{% endif %}{{ parts|join(' · ') }}</div>
+    </div>
+    <div class="pr">{% if lg.price %}<b>¥{{ '%.0f'|format(lg.price) }}<small>/ 人</small></b>{% endif %}{% if lg.book_url %}<a class="bk" href="{{ lg.book_url }}" target="_blank" rel="noopener noreferrer">飞猪预订</a>{% endif %}</div>
+  </div>
+  {% endfor %}
+  {% for p in transport.pv %}{{ pv(p) }}{% endfor %}
+  {% for line in transport.lines %}<p class="tl">{{ line }}</p>{% endfor %}
+</section>
+{% endif %}

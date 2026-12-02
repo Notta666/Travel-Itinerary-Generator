@@ -1,0 +1,50 @@
+import re
+from unittest.mock import patch
+
+def _render(**kw):
+    from utils.brochure import generate_brochure
+    with patch("utils.brochure._fetch_photos_batch", return_value=kw.pop("photos", {})), \
+         patch("utils.brochure._search_hotels", return_value=kw.pop("hotels", [])), \
+         patch("utils.amap_api.AMapClient.geocode", return_value=(120.15, 30.25)):
+        return generate_brochure(**kw)
+
+def _sample():
+    from tests.test_provenance import _sample_inputs
+    it, wx, fly = _sample_inputs()
+    return dict(itinerary=it, city="杭州", weather=wx, tips={}, flyai_prices=fly, start_city="上海")
+
+def test_single_file_no_foreign_cdn():
+    html = _render(**_sample())
+    for bad in ("fonts.googleapis", "unpkg.com", "cartocdn", "TripGenius"):
+        assert bad not in html
+    assert "webrd0{s}.is.autonavi.com" in html and "行旅手记" in html
+    assert html.count("<style") == 1 and "@font-face" in html
+
+def test_sections_and_tabs():
+    html = _render(**_sample())
+    assert "第 一 日" in html and 'data-day="all"' in html
+    assert 'onclick="switchMapDay(' in html
+
+def test_blocked_photo_becomes_card():
+    s = _sample(); s["photos"] = {"西湖": ["javascript:alert(1)"], "灵隐寺": ["https://img/x.jpg"]}
+    html = _render(**s)
+    assert "javascript:alert" not in html and 'src=""' not in html
+    assert 'class="nophoto"><span>西</span>' in html
+    assert 'onerror="inkNoPhoto(this)"' in html and 'data-w="灵"' in html
+
+def test_long_multi_city_cover():
+    s = _sample(); s["city"] = "杭州+苏州+乌镇"
+    assert "cover-long" in _render(**s)
+
+def test_everything_missing():
+    it = [{"day": 1, "pois": [{"name": "外滩", "location": [121.49, 31.24], "time_slot": "09:00-11:00"}], "foods": []}]
+    html = _render(itinerary=it, city="上海", tips={})
+    body = html.split("</style>", 1)[1]
+    assert "外滩" in body and "<img" not in body.split("<script")[0]
+    assert "花费" not in body.split("<script")[0]
+
+def test_hotel_select_markup():
+    s = _sample()
+    s["hotels"] = [{"name": "高德酒店A", "location": "120.1,30.2", "rating": "4.5", "cost": "399", "tel": "", "distance": 100}]
+    html = _render(**s)
+    assert 'onclick="selectHotel(1,0)"' in html and "更多可订" in html
