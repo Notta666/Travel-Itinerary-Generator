@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.0.0] - 2026-12-02
+### Changed
+- **水墨留白改版**：网页端与图文手册统一为「水墨留白」视觉，品牌改名「行旅手记」（原 TripGenius）；宣纸底色 + 朱砂点缀、衬线字体、直角淡彩照片、深浅色主题（`html.dark`，localStorage 键 `tg-theme`）；动效仅淡入/墨线推进，并遵循 `prefers-reduced-motion`
+- **手册重构**：新增 `utils/brochure/view.py`（取数结果 → 纯数据视图）与 `renderer.py`（Jinja2 渲染），手册为单文件自包含 HTML；照片加载失败自动换成文字卡；地图标记含「宿」、选中酒店与路线联动
+- **字体与地图离线化**：内嵌思源宋体预子集（SIL OFL）、随包内置 Leaflet 1.9.4（高德瓦片）；离线时文字/字体/标记/路线可用，照片与瓦片需联网
+- 新增 `scripts/build_ink_fonts.py`（重建字体子集）与 `scripts/render_ink_samples.py`（离线样张）；运行依赖新增 `fonttools`、`brotli`（手册生成时按用字子集化字体）
+- 导出格式（ics/gpx/kml）、流水线逻辑、LLM 提示词与网页端 API 结构不变；`generate_brochure` 末尾新增关键字参数 `budget_estimated=False`
+
 ## [3.9.0] - 2026-11-27
 ### Changed
 - **测试隔离**：`tests/conftest.py` 把运行时写入引到临时目录（`TRAVEL_STATE_DIR` / `TRAVEL_OUTPUTS_DIR`），清代理并关掉 urllib 的系统代理，Key 一律假值，禁用 opencli / flyai；会话结束检查项目 `data/`、`outputs/` 未被改动
