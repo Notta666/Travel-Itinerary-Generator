@@ -1,0 +1,14 @@
+{% from "partials/_macros.html" import sh %}
+{% if map_items|selectattr('loc')|list %}
+<section class="sec" id="route">
+  {{ sh(ns, '路线') }}
+  <div id="map" class="map"></div>
+  <div id="mapFallback" class="map-fallback" style="display:none">地图组件加载失败，行程与住处信息不受影响。</div>
+  <div class="daytabs no-print">
+    {% for dn in map_days %}
+    <button type="button" class="mt{{ ' on' if loop.first }}" data-day="{{ dn }}" onclick="switchMapDay({{ dn }})">第{{ dn|cn }}日</button>
+    {% endfor %}
+    <button type="button" class="mt{{ ' on' if not map_days }}" data-day="all" onclick="switchMapDay('all')">全部</button>
+  </div>
+</section>
+{% endif %}

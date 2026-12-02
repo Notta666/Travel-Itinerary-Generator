@@ -1,0 +1,120 @@
+<h2>水墨留白 · 信息多的部分怎么放？照片要不要上色？</h2>
+<p class="subtitle">手册里除了行程，还有地图、酒店选择、预算、门票、天气、贴士。下面是 B 风格套在这些"信息多"的部分上的样子。两台手机内容相同，只差照片处理：左边黑白，右边淡彩（保留颜色但压低饱和）。点选你要的照片处理，其他部分有意见直接说。</p>
+
+<style>
+.sd-row{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin-top:20px}
+.sd-col{display:flex;flex-direction:column;align-items:center;gap:12px}
+.phone{width:340px;height:720px;border-radius:38px;overflow:hidden;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.22),0 0 0 10px #111,0 0 0 11px #333;scrollbar-width:none}
+.phone::-webkit-scrollbar{display:none}
+.sd-pick{max-width:340px}
+.sd-pick h3{margin:4px 0 2px}.sd-pick p{margin:0;font-size:13px;opacity:.75;line-height:1.5}
+
+.pb{background:#FBFAF7;color:#1C1C1C;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",serif}
+.pb .sec{padding:30px 26px 6px}
+.pb .sh{display:flex;align-items:baseline;gap:10px;margin-bottom:16px}
+.pb .sh .n{font:11px "Inter",sans-serif;color:#C23B22;letter-spacing:.3em}
+.pb .sh .t{font-size:19px;letter-spacing:.3em}
+.pb .sh .rule{flex:1;height:1px;background:#E3E0D9;align-self:center}
+.pb .sans{font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+/* map */
+.pb .map{height:230px;position:relative;background:#F3F1EC;border:1px solid #E3E0D9;overflow:hidden}
+.pb .map svg{position:absolute;inset:0}
+.pb .daytabs{display:flex;gap:18px;margin-top:10px;font-size:13px;letter-spacing:.15em;color:#999}
+.pb .daytabs .on{color:#1C1C1C;border-bottom:1px solid #C23B22;padding-bottom:3px}
+/* hotel */
+.pb .ht{display:flex;gap:12px;padding:14px 0;border-top:1px solid #EEEBE5;align-items:center}
+.pb .ht .im{flex:none;width:64px;height:64px;background:linear-gradient(160deg,#C9B79C,#8C7A62)}
+.pb .ht .nm{font-size:15px;letter-spacing:.06em}
+.pb .ht .mt{font:12px/1.6 "Inter",sans-serif;color:#888}
+.pb .ht .ck{margin-left:auto;flex:none;width:22px;height:22px;border:1px solid #CFCBC2;border-radius:50%}
+.pb .ht.sel .ck{background:#C23B22;border-color:#C23B22;box-shadow:inset 0 0 0 4px #FBFAF7}
+.pb .pv{font:10.5px "Inter",sans-serif;color:#B0ABA2;margin-top:2px}
+/* budget */
+.pb .total{font-size:40px;font-weight:900;letter-spacing:.02em}
+.pb .total small{font:13px "Inter",sans-serif;color:#888;font-weight:400;margin-left:6px}
+.pb .bar{display:flex;height:6px;margin:14px 0 10px}
+.pb .bar i{display:block;height:100%}
+.pb .bl{display:grid;grid-template-columns:1fr auto;row-gap:8px;font:13px "Inter",sans-serif;color:#555}
+.pb .bl b{font-weight:500;color:#1C1C1C}
+.pb .dot{display:inline-block;width:8px;height:8px;margin-right:8px}
+/* weather */
+.pb .wx{display:flex;justify-content:space-between;text-align:center}
+.pb .wx div{flex:1;padding:6px 0}
+.pb .wx div+div{border-left:1px solid #EEEBE5}
+.pb .wx .d{font:11px "Inter",sans-serif;color:#999;letter-spacing:.1em}
+.pb .wx .g{font-size:26px;margin:6px 0 2px}
+.pb .wx .tp{font:13px "Inter",sans-serif}
+/* tips */
+.pb .tip{display:flex;gap:12px;padding:10px 0;font-size:14px;line-height:1.8;color:#444}
+.pb .tip .k{flex:none;color:#C23B22;font-size:13px;letter-spacing:.1em;padding-top:2px}
+.pb .foot{margin:26px 26px 30px;padding-top:14px;border-top:1px solid #E3E0D9;font:10.5px/1.8 "Inter",sans-serif;color:#AAA}
+.gray .im,.gray .ph{filter:grayscale(1)}
+.muted .im,.muted .ph{filter:saturate(.55) contrast(.95)}
+.pb .ph{height:120px;background:linear-gradient(180deg,#9FC4C0 0%,#7AA8A0 50%,#4F7C72 51%,#3E6A60 100%);margin-bottom:10px}
+</style>
+
+<div class="sd-row">
+<div class="sd-col">
+ <div class="phone pb gray">
+  <div class="sec">
+   <div class="sh"><span class="n">壹</span><span class="t">路线</span><span class="rule"></span></div>
+   <div class="map">
+    <svg viewBox="0 0 288 230"><path d="M0 150 C60 120 90 170 150 140 S240 120 288 150 L288 230 L0 230Z" fill="#E6E3DC"/>
+     <ellipse cx="130" cy="95" rx="70" ry="42" fill="#E2E6E4"/>
+     <path d="M70 70 L120 90 L175 80 L215 140" stroke="#1C1C1C" stroke-width="1.2" fill="none" stroke-dasharray="3 4"/>
+     <g font-family="Noto Serif SC,serif" font-size="11">
+      <circle cx="70" cy="70" r="11" fill="#1C1C1C"/><text x="70" y="74" fill="#fff" text-anchor="middle">一</text>
+      <circle cx="120" cy="90" r="11" fill="#1C1C1C"/><text x="120" y="94" fill="#fff" text-anchor="middle">二</text>
+      <circle cx="175" cy="80" r="11" fill="#1C1C1C"/><text x="175" y="84" fill="#fff" text-anchor="middle">三</text>
+      <rect x="204" y="129" width="22" height="22" fill="#C23B22"/><text x="215" y="144" fill="#fff" text-anchor="middle">宿</text>
+     </g></svg>
+   </div>
+   <div class="daytabs"><span class="on">第一日</span><span>第二日</span><span>全部</span></div>
+  </div>
+  <div class="sec">
+   <div class="sh"><span class="n">贰</span><span class="t">住处</span><span class="rule"></span></div>
+   <div class="ht sel"><div class="im"></div><div><div class="nm">西湖国宾馆</div><div class="mt">★4.8 · 距西湖 300m</div><div class="pv">¥980 / 晚 · 飞猪 · 更新于 08-20 09:12</div></div><div class="ck"></div></div>
+   <div class="ht"><div class="im"></div><div><div class="nm">湖滨 28 酒店</div><div class="mt">★4.6 · 近地铁</div><div class="pv">¥620 / 晚 · 飞猪 · 更新于 08-20 09:12</div></div><div class="ck"></div></div>
+  </div>
+  <div class="sec">
+   <div class="sh"><span class="n">叁</span><span class="t">花费</span><span class="rule"></span></div>
+   <div class="total">¥2,860<small>/ 预算 ¥3,000</small></div>
+   <div class="bar"><i style="width:44%;background:#1C1C1C"></i><i style="width:22%;background:#7A766F"></i><i style="width:20%;background:#C23B22"></i><i style="width:14%;background:#CFCBC2"></i></div>
+   <div class="bl"><span><i class="dot" style="background:#1C1C1C"></i>住宿</span><b>¥1,260</b><span><i class="dot" style="background:#7A766F"></i>交通</span><b>¥630</b><span><i class="dot" style="background:#C23B22"></i>餐饮</span><b>¥570</b><span><i class="dot" style="background:#CFCBC2"></i>门票</span><b>¥400</b></div>
+  </div>
+  <div class="sec">
+   <div class="sh"><span class="n">肆</span><span class="t">天气</span><span class="rule"></span></div>
+   <div class="wx"><div><div class="d">8.20</div><div class="g">☀</div><div class="tp">26° / 33°</div></div><div><div class="d">8.21</div><div class="g">☁</div><div class="tp">25° / 31°</div></div></div>
+  </div>
+  <div class="sec">
+   <div class="sh"><span class="n">伍</span><span class="t">叮嘱</span><span class="rule"></span></div>
+   <div class="tip"><span class="k">防暑</span><span>午后最热，十二点到三点安排室内或树荫下。</span></div>
+   <div class="tip"><span class="k">取号</span><span>楼外楼十一点前到，或提前线上排队。</span></div>
+  </div>
+  <div class="foot">数据来自高德地图、飞猪；灰色字为数据取得时间，超过时效会提示出行前核实。</div>
+ </div>
+ <div class="sd-pick option" data-choice="gray" onclick="toggleSelect(this)"><div class="letter">1</div><div class="content"><h3>照片黑白</h3><p>最统一、最有水墨感；但认景点、选酒店时少了颜色信息。</p></div></div>
+</div>
+
+<div class="sd-col">
+ <div class="phone pb muted">
+  <div class="sec">
+   <div class="sh"><span class="n">壹</span><span class="t">第一日 · 西湖</span><span class="rule"></span></div>
+   <div class="ph"></div>
+   <div style="font-size:18px;letter-spacing:.12em">西湖</div>
+   <div class="sans" style="font-size:13px;color:#777;margin-top:4px">09:00–12:00 · 免费 · 步行</div>
+  </div>
+  <div class="sec">
+   <div class="sh"><span class="n">贰</span><span class="t">住处</span><span class="rule"></span></div>
+   <div class="ht sel"><div class="im"></div><div><div class="nm">西湖国宾馆</div><div class="mt">★4.8 · 距西湖 300m</div><div class="pv">¥980 / 晚 · 飞猪 · 更新于 08-20 09:12</div></div><div class="ck"></div></div>
+   <div class="ht"><div class="im"></div><div><div class="nm">湖滨 28 酒店</div><div class="mt">★4.6 · 近地铁</div><div class="pv">¥620 / 晚 · 飞猪 · 更新于 08-20 09:12</div></div><div class="ck"></div></div>
+  </div>
+  <div class="sec">
+   <div class="sh"><span class="n">叁</span><span class="t">花费</span><span class="rule"></span></div>
+   <div class="total">¥2,860<small>/ 预算 ¥3,000</small></div>
+   <div class="bar"><i style="width:44%;background:#1C1C1C"></i><i style="width:22%;background:#7A766F"></i><i style="width:20%;background:#C23B22"></i><i style="width:14%;background:#CFCBC2"></i></div>
+  </div>
+ </div>
+ <div class="sd-pick option" data-choice="muted" onclick="toggleSelect(this)"><div class="letter">2</div><div class="content"><h3>照片淡彩（我推荐）</h3><p>保留颜色但压低饱和，和米白底、墨黑字仍然协调；家人一眼认得出景点和酒店。</p></div></div>
+</div>
+</div>

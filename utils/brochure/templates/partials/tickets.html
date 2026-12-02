@@ -1,0 +1,17 @@
+{% from "partials/_macros.html" import pv, sh %}
+{% if tickets %}
+<section class="sec" id="tickets">
+  {{ sh(ns, '门票') }}
+  {% for t in tickets %}
+  <div class="tk">
+    <div class="hi">
+      <div class="nm">{{ t.name }}</div>
+      {% if t.open_hours %}<div class="hm">开放 {{ t.open_hours }}</div>{% endif %}
+      {% if t.note %}<div class="hm">{{ t.note }}</div>{% endif %}
+      {% for p in t.pv %}{{ pv(p) }}{% endfor %}
+    </div>
+    <div class="pr"><b>{{ t.price }}</b><a class="bk" href="{{ t.book_url }}" target="_blank" rel="noopener noreferrer">飞猪预订</a></div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}

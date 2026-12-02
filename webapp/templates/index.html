@@ -3,410 +3,382 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>TripGenius · AI 旅行攻略生成器</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<title>行旅手记 · 一句话生成旅行手册</title>
+<link rel="stylesheet" href="/design/ink.css">
+<script>
+/* 首屏前先套主题，避免深色用户看到一闪而过的浅色 */
+(function(){
+  var saved=null;try{saved=localStorage.getItem('tg-theme');}catch(e){}
+  var sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var dark=saved?saved==='dark':sysDark;
+  var h=document.documentElement;
+  h.classList.toggle('dark',dark);h.classList.toggle('light',!dark);
+})();
+</script>
 <style>
-/* ============ 设计令牌：浅/深无缝 · 毛玻璃 · 旅行 App ============ */
-:root{
-  --bg-1:#eaf1f8; --bg-2:#dde9f3; --bg-3:#eaf6f1;
-  --text:#15233b; --muted:#5d6e86;
-  --surface:rgba(255,255,255,0.55);
-  --surface-2:rgba(255,255,255,0.78);
-  --surface-solid:#ffffff;
-  --border:rgba(21,35,59,0.10);
-  --border-strong:rgba(21,35,59,0.16);
-  --accent:#0E9F8E;            /* 青绿主色（受控饱和度，非紫蓝） */
-  --accent-2:#E08A3C;          /* 暖琥珀 */
-  --accent-soft:rgba(14,159,142,0.12);
-  --warn:#C2680E;
-  --warn-soft:rgba(194,104,14,0.14);
-  --ok:#0E9F8E;
-  --err:#C0392B;
-  --shadow:0 12px 40px rgba(15,30,55,0.10);
-  --shadow-sm:0 6px 18px rgba(15,30,55,0.08);
-  --radius:22px; --radius-sm:14px;
-  --maxw:1040px;
-  --font-sans:'Inter','Noto Sans SC',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
-  --font-disp:'Sora','Noto Serif SC',serif;
-}
-html.dark{
-  --bg-1:#0a1019; --bg-2:#0d1626; --bg-3:#0a1a1a;
-  --text:#e7eef8; --muted:#93a5be;
-  --surface:rgba(255,255,255,0.06);
-  --surface-2:rgba(255,255,255,0.10);
-  --surface-solid:#121b2b;
-  --border:rgba(255,255,255,0.12);
-  --border-strong:rgba(255,255,255,0.20);
-  --accent:#2DD4BF; --accent-2:#FBBF24;
-  --accent-soft:rgba(45,212,191,0.14);
-  --warn:#F59E0B; --warn-soft:rgba(245,158,11,0.16);
-  --shadow:0 14px 44px rgba(0,0,0,0.5);
-  --shadow-sm:0 6px 18px rgba(0,0,0,0.4);
-}
-*{box-sizing:border-box;}
-html,body{margin:0;padding:0;}
-body{
-  font-family:var(--font-sans); color:var(--text); background:var(--bg-1);
-  line-height:1.6; min-height:100vh; -webkit-font-smoothing:antialiased;
-  transition:background-color .4s ease,color .4s ease;
-}
-body::before{
-  content:"";position:fixed;inset:0;z-index:-2;
-  background:
-    radial-gradient(60vw 60vw at 12% 8%, var(--bg-3), transparent 60%),
-    radial-gradient(55vw 55vw at 88% 12%, rgba(224,138,60,0.10), transparent 60%),
-    radial-gradient(70vw 70vw at 50% 100%, var(--bg-2), transparent 65%),
-    linear-gradient(160deg,var(--bg-1),var(--bg-2));
-}
-.wrap{max-width:var(--maxw);margin:0 auto;padding:0 clamp(16px,4vw,40px) 64px;}
+@font-face{font-family:"InkSerif";font-weight:400;font-style:normal;font-display:swap;src:url("/design/fonts/InkSerif-Regular.woff2") format("woff2")}
+@font-face{font-family:"InkSerif";font-weight:900;font-style:normal;font-display:swap;src:url("/design/fonts/InkSerif-Black.woff2") format("woff2")}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html.dark{color-scheme:dark}
+body{font-family:var(--serif);color:var(--ink);background:var(--paper);line-height:1.6;min-height:100vh;display:flex;flex-direction:column;
+  -webkit-font-smoothing:antialiased;transition:background-color .4s ease,color .4s ease}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
 
 /* 顶栏 */
-.topbar{
-  position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
-  padding:14px clamp(16px,4vw,40px);background:var(--surface);
-  backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);
-  border-bottom:1px solid var(--border);
+.top{flex:none;display:flex;justify-content:space-between;align-items:center;padding:18px clamp(20px,5vw,40px);
+  font-size:15px;letter-spacing:.3em;position:relative;z-index:2}
+.top .brand{display:inline-flex;align-items:center}
+.top .seal{width:26px;height:26px;font-size:11px;line-height:1.05;text-align:center;margin-right:10px;letter-spacing:0}
+.theme{font:12px var(--sans);letter-spacing:.15em;color:var(--weak);padding:6px 0}
+.theme [data-m]{color:var(--weak);transition:color .3s ease}
+.theme [data-m].on{color:var(--ink)}
+.theme:hover [data-m]{color:var(--ink-3)}
+.theme:hover [data-m].on{color:var(--ink)}
+
+/* 舞台：远山背景 */
+.stage{position:relative;flex:1 0 auto;padding:clamp(36px,8vh,70px) clamp(20px,5vw,40px) 190px;overflow:hidden}
+.stage::before{content:"";position:absolute;left:0;right:0;bottom:0;height:190px;pointer-events:none;z-index:0;background:
+  radial-gradient(70% 85% at 80% 100%,var(--hill-1) 0 50%,transparent 51%),
+  radial-gradient(55% 68% at 10% 100%,var(--hill-2) 0 50%,transparent 51%),
+  radial-gradient(40% 53% at 55% 100%,var(--hill-3) 0 50%,transparent 51%)}
+.stage>*{position:relative;z-index:1}
+.vt{position:absolute!important;right:clamp(24px,6vw,70px);top:56px;writing-mode:vertical-rl;font-size:15px;letter-spacing:.6em;color:var(--weak)}
+
+/* 输入视图 */
+h1{font-size:clamp(34px,6vw,44px);font-weight:900;letter-spacing:.12em;margin:0 0 10px;line-height:1.25}
+.lead{font-size:15px;color:var(--ink-3);letter-spacing:.08em;margin:0 0 42px;max-width:640px}
+.ask{max-width:640px;border-bottom:1.5px solid var(--ink);display:flex;align-items:flex-end;gap:16px;padding-bottom:12px}
+#goal{flex:1;min-width:0;display:block;resize:none;overflow:hidden;border:0;outline:0;background:transparent;
+  font:22px/1.5 var(--serif);letter-spacing:.04em;color:var(--ink);caret-color:var(--vermilion);padding:2px 0;border-radius:0}
+#goal::placeholder{color:var(--weak);opacity:1}
+#genBtn{flex:none;background:var(--ink);color:var(--paper);padding:11px 22px;font:15px var(--serif);letter-spacing:.3em;text-indent:.3em;
+  border-radius:0;white-space:nowrap;transition:opacity .2s ease}
+#genBtn:hover{opacity:.82}
+#genBtn:disabled{opacity:.5;cursor:default}
+.ex{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:16px;font:14px var(--sans);letter-spacing:.06em}
+.ex button{color:var(--ink-3);border-bottom:1px dotted var(--weak-2);padding:0 0 2px;transition:color .2s ease,border-color .2s ease}
+.ex button:hover{color:var(--ink);border-bottom-color:var(--ink)}
+.formmsg{max-width:640px;margin-top:14px;font:14px/1.7 var(--sans);color:var(--vermilion)}
+
+details.more{max-width:640px;margin-top:34px}
+details.more>summary{list-style:none;cursor:pointer;font-size:14px;letter-spacing:.2em;color:var(--ink-2);display:inline-block}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary b{color:var(--vermilion);font-weight:400;margin-right:6px}
+details.more>summary b::before{content:"＋"}
+details.more[open]>summary b::before{content:"－"}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;border-top:1px solid var(--line)}
+.fields .f{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);transition:border-color .2s ease}
+.fields .f:focus-within{border-bottom-color:var(--ink)}
+.fields .k{display:block;font:12px var(--sans);color:var(--ink-3);letter-spacing:.2em}
+.fields input,.fields select{display:block;width:100%;border:0;outline:0;background:transparent;border-radius:0;
+  font:16px var(--serif);color:var(--ink);padding:2px 0;margin-top:2px;appearance:none;-webkit-appearance:none;-moz-appearance:textfield}
+.fields input::-webkit-outer-spin-button,.fields input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.fields input::placeholder{color:var(--weak);opacity:1}
+.fields select{cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--weak) 50%),linear-gradient(135deg,var(--weak) 50%,transparent 50%);
+  background-position:calc(100% - 9px) 55%,calc(100% - 4px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:18px}
+.fields select option{background:var(--paper);color:var(--ink)}
+.steps-k{font:12px var(--sans);color:var(--ink-3);letter-spacing:.2em;margin-top:20px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px}
+.opt{display:inline-flex;align-items:center;gap:8px;font:14px var(--sans);letter-spacing:.06em;color:var(--weak);padding:4px 0;user-select:none;transition:color .2s ease}
+.opt i{width:8px;height:8px;border-radius:50%;border:1px solid var(--weak);background:transparent;transition:background-color .2s ease,border-color .2s ease}
+.opt.on{color:var(--ink)}
+.opt.on i{background:var(--ink);border-color:var(--ink)}
+.opt:hover{color:var(--ink-2)}
+.opt.on:hover{color:var(--ink)}
+.xhs{margin-top:16px;font:14px/1.7 var(--sans);color:var(--ink-3)}
+.xhs::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--weak);margin-right:9px;vertical-align:2px}
+.xhs.ok{color:var(--ink-2)}
+.xhs.ok::before{background:var(--ink)}
+.xhs.warn{color:var(--vermilion)}
+.xhs.warn::before{background:var(--vermilion)}
+
+/* 生成中视图 */
+.kick{font:14px var(--sans);letter-spacing:.2em;color:var(--weak)}
+.city{font-size:clamp(40px,9vw,56px);font-weight:900;letter-spacing:.25em;line-height:1.3;margin:8px 0 0;overflow-wrap:anywhere}
+.now{font-size:15px;color:var(--ink-3);letter-spacing:.1em;margin-top:6px;min-height:1.6em;max-width:760px;overflow-wrap:anywhere}
+.line{position:relative;max-width:760px;margin:50px 0 0;height:60px}
+.line .base{position:absolute;left:0;right:0;top:14px;height:1px;background:var(--line)}
+.line .ink{position:absolute;left:0;width:0;top:13px;height:3px;background:var(--ink);border-radius:2px;
+  -webkit-mask-image:linear-gradient(90deg,#000 85%,rgba(0,0,0,.2));mask-image:linear-gradient(90deg,#000 85%,rgba(0,0,0,.2));
+  transition:width .8s ease}
+.line .ink.full{-webkit-mask-image:none;mask-image:none}
+.line .st{position:absolute;top:5px;transform:translateX(-50%);text-align:center}
+.line .st i{display:block;width:18px;height:18px;border-radius:50%;border:1px solid var(--weak-2);background:var(--paper);margin:0 auto;
+  transition:background-color .4s ease,border-color .4s ease,box-shadow .4s ease}
+.line .st.done i{background:var(--ink);border-color:var(--ink)}
+.line .st.cur i{background:var(--vermilion);border-color:var(--vermilion);box-shadow:0 0 0 5px rgba(194,59,34,.16)}
+.line .st span{display:block;margin-top:8px;font:12px var(--sans);color:var(--weak);letter-spacing:.1em;white-space:nowrap;text-indent:.1em;transition:color .4s ease}
+.line .st.done span{color:var(--ink-2)}
+.line .st.cur span{color:var(--vermilion)}
+.line.stopped .st.cur i{box-shadow:none}
+.log{max-width:760px;margin-top:26px;font:14px/2 var(--sans);color:var(--ink-3)}
+.log div{overflow-wrap:anywhere}
+.log b{color:var(--ink);font-weight:500}
+.cancel{margin-top:22px;font:14px var(--sans);color:var(--ink-3);letter-spacing:.2em;border-bottom:1px solid var(--weak-2);padding-bottom:1px;transition:color .2s ease,border-color .2s ease}
+.cancel:hover{color:var(--ink);border-bottom-color:var(--ink)}
+.errline{max-width:760px;margin-top:24px;font:15px/1.8 var(--sans);color:var(--vermilion);overflow-wrap:anywhere}
+.retry{display:inline-block;margin-top:14px;font:14px var(--sans);letter-spacing:.2em;color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:1px}
+
+/* 完成视图：手册铺满 */
+#brochureFrame{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--paper);z-index:1}
+.rlinks{position:fixed;top:12px;right:18px;z-index:5;display:flex;gap:18px;padding:5px 12px;font:14px var(--sans);letter-spacing:.2em;
+  background:var(--paper);border:1px solid var(--line)}
+.rlinks button{color:var(--ink-2);border-bottom:1px solid var(--weak-2);padding-bottom:1px;transition:color .2s ease,border-color .2s ease}
+.rlinks button:hover{color:var(--ink);border-bottom-color:var(--ink)}
+
+@media (max-width:900px){.vt{display:none}}
+@media (max-width:860px){.rlinks{top:auto;bottom:14px;right:14px}}
+@media (max-width:640px){
+  .fields{grid-template-columns:repeat(2,1fr)}
+  .ask{gap:10px}
+  #genBtn{padding:11px 14px 11px 16px;letter-spacing:.2em}
+  #goal{font-size:20px}
+  .line .st span{letter-spacing:.04em}
 }
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:1.05rem;}
-.brand .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 0 0 4px var(--accent-soft);}
-.theme-btn{display:inline-flex;align-items:center;gap:8px;cursor:pointer;padding:8px 14px;border-radius:999px;
-  border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);font-size:.8rem;font-weight:600;transition:.2s;}
-.theme-btn:hover{border-color:var(--accent);color:var(--accent);}
-
-/* Hero */
-.hero{padding:clamp(34px,6vw,60px) 0 22px;}
-.hero h1{font-family:var(--font-disp);font-weight:800;line-height:1.02;letter-spacing:-.03em;
-  font-size:clamp(2.2rem,6vw,3.6rem);margin:0 0 12px;}
-.hero p{margin:0;color:var(--muted);font-size:clamp(.95rem,2vw,1.1rem);font-weight:600;max-width:620px;}
-
-/* 卡片（毛玻璃） */
-.card{
-  background:var(--surface);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);
-  border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
-  padding:clamp(20px,3.4vw,34px);margin-bottom:22px;
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
 }
-.card h2{font-family:var(--font-disp);font-weight:800;font-size:1.3rem;margin:0 0 18px;display:flex;align-items:center;gap:10px;}
-.card h2 .bar{width:6px;height:22px;border-radius:6px;background:linear-gradient(180deg,var(--accent),var(--accent-2));}
-
-label.fld{display:block;font-weight:700;font-size:.85rem;margin:0 0 8px;color:var(--text);}
-textarea,input,select{
-  width:100%;font-family:var(--font-sans);font-size:.95rem;color:var(--text);
-  background:var(--surface-solid);border:1px solid var(--border-strong);border-radius:var(--radius-sm);
-  padding:12px 14px;outline:none;transition:.2s;
-}
-textarea{min-height:96px;resize:vertical;line-height:1.5;}
-textarea:focus,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);}
-::placeholder{color:var(--muted);opacity:.8;}
-
-/* 灵感 chips */
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px;}
-.chip{cursor:pointer;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);
-  font-size:.82rem;font-weight:600;padding:7px 13px;border-radius:999px;transition:.2s;}
-.chip:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px);}
-.chip:active{transform:translateY(0);}
-
-/* 参数网格（自适应，非三等卡） */
-.params{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px;}
-
-/* 选项开关 */
-.opts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
-.opt{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;
-  padding:9px 15px;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface-2);
-  font-size:.85rem;font-weight:700;transition:.2s;}
-.opt .sw{width:36px;height:20px;border-radius:999px;background:var(--border-strong);position:relative;transition:.2s;flex-shrink:0;}
-.opt .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25);}
-.opt.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
-.opt.on .sw{background:var(--accent);}
-.opt.on .sw::after{left:18px;}
-
-/* 提示条 */
-.hint{display:flex;align-items:center;gap:10px;font-size:.85rem;font-weight:600;padding:11px 15px;border-radius:var(--radius-sm);margin-bottom:18px;}
-.hint.warn{color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn);}
-.hint.ok{color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent);}
-.hint.info{color:var(--muted);background:var(--surface-2);border:1px solid var(--border);}
-
-/* 主按钮（非纯黑，青绿渐变） */
-.btn-primary{
-  display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;
-  width:100%;padding:15px 22px;border:none;border-radius:var(--radius-sm);
-  background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;
-  font-family:var(--font-disp);font-weight:800;font-size:1.05rem;letter-spacing:.01em;
-  box-shadow:0 10px 26px rgba(14,159,142,.28);transition:.22s;
-}
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(14,159,142,.38);}
-.btn-primary:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none;}
-
-/* 进度区 */
-.bar{height:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin-bottom:14px;}
-.bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:999px;transition:width .5s ease;}
-.live-msg{font-weight:600;color:var(--text);min-height:1.4em;margin-bottom:18px;font-size:.95rem;}
-
-/* 纵向时间线 */
-.timeline{list-style:none;margin:0;padding:0 0 0 6px;}
-.tl-item{position:relative;display:flex;gap:14px;padding:10px 0;align-items:flex-start;}
-.tl-item::before{content:"";position:absolute;left:13px;top:30px;bottom:-2px;width:2px;background:var(--border);}
-.tl-item:last-child::before{display:none;}
-.tl-dot{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
-  background:var(--surface-2);border:1px solid var(--border-strong);font-size:.95rem;transition:.25s;z-index:1;}
-.tl-body{flex:1;padding-top:2px;}
-.tl-label{font-weight:700;font-size:.95rem;color:var(--muted);transition:.2s;}
-.tl-sub{font-size:.8rem;color:var(--muted);font-weight:600;margin-top:2px;min-height:1em;}
-.tl-item.active .tl-dot{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent;color:#fff;
-  box-shadow:0 0 0 5px var(--accent-soft);}
-.tl-item.active .tl-label{color:var(--text);}
-.tl-item.done .tl-dot{background:var(--accent);border-color:transparent;color:#fff;}
-.tl-item.done .tl-label{color:var(--text);}
-.tl-item.done .tl-dot .ic{filter:none;}
-
-.row-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
-.btn-ghost{display:inline-flex;align-items:center;gap:8px;cursor:pointer;padding:11px 18px;border-radius:var(--radius-sm);
-  border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);font-weight:700;font-size:.9rem;transition:.2s;}
-.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
-.btn-ghost.danger:hover{border-color:var(--err);color:var(--err);}
-
-/* 结果区 */
-.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
-.result-head .rtitle{font-family:var(--font-disp);font-weight:800;font-size:1.2rem;}
-#brochureFrame{width:100%;height:78vh;min-height:520px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-solid);}
-.err-box{padding:24px;border-radius:var(--radius-sm);background:var(--warn-soft);border:1px solid var(--warn);color:var(--warn);font-weight:700;}
-
-[hidden]{display:none!important;}
-
-footer{margin-top:20px;padding:22px 0;border-top:1px solid var(--border);text-align:center;font-size:.78rem;font-weight:600;color:var(--muted);letter-spacing:.03em;}
-@media(max-width:520px){.hero{padding-top:26px;}.params{grid-template-columns:1fr 1fr;}}
 </style>
 </head>
 <body>
 
-<div class="topbar">
-  <div class="brand"><span class="dot"></span> TripGenius<span style="color:var(--muted);font-weight:500;"> · 行程手册</span></div>
-  <button class="theme-btn" onclick="toggleT()" id="themeBtn">
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-    <span id="themeTxt">深色</span>
-  </button>
-</div>
+<header class="top" id="topbar">
+  <span class="brand"><span class="seal">行<br>旅</span>行旅手记</span>
+  <button type="button" class="theme" onclick="toggleT()" aria-label="切换浅色 / 深色"><span id="themeTxt"><span data-m="light">浅色</span> · <span data-m="dark">深色</span></span></button>
+</header>
 
-<div class="wrap">
+<!-- 输入视图 -->
+<main class="stage fade-in" id="viewCompose">
+  <div class="vt" aria-hidden="true">一句话 · 一本手册</div>
+  <h1>想去哪里？</h1>
+  <p class="lead">说一句心里的想法，剩下的交给我：去哪、怎么走、住哪、吃什么、花多少。</p>
 
-  <section class="hero">
-    <h1>用一句话，生成专属旅行手册</h1>
-    <p>自然语言描述目的地与偏好 → 9 步 Pipeline（调研 · 编码 · 规划 · 报价）→ 单文件交互式图文手册，含实时地图与预算。</p>
-  </section>
+  <div class="ask">
+    <textarea id="goal" rows="1" maxlength="500" placeholder="例如：带爸妈去杭州，两天，慢一点" aria-label="旅行想法"></textarea>
+    <button type="button" id="genBtn">落笔生成</button>
+  </div>
+  <div class="ex" id="inspChips">
+    <button type="button">浙江周末自驾</button>
+    <button type="button">成都美食三日</button>
+    <button type="button">北京亲子游</button>
+    <button type="button">大理洱海环线</button>
+  </div>
+  <div class="formmsg" id="formMsg" role="alert" hidden></div>
 
-  <!-- 输入区 -->
-  <section class="card" id="composeCard">
-    <h2><span class="bar"></span>描述你的旅行</h2>
-
-    <label class="fld" for="goal">旅行目标</label>
-    <textarea id="goal" placeholder="例如：浙江周末自驾，2天，两人，想看山水也吃点好的"></textarea>
-
-    <div class="chips" id="inspChips">
-      <span class="chip">浙江周末自驾，2天，两人</span>
-      <span class="chip">成都美食探店，3天</span>
-      <span class="chip">北京亲子游，带小孩</span>
-      <span class="chip">大理洱海环线，4天自驾</span>
-      <span class="chip">上海周边古镇，1天</span>
-    </div>
-
-    <div class="params">
-      <div>
-        <label class="fld" for="days">行程天数</label>
+  <details class="more" id="moreBox">
+    <summary><b></b>细节（可不填，AI 会从你的话里读出来）</summary>
+    <div class="fields">
+      <div class="f"><label class="k" for="days">天数</label>
         <select id="days">
-          <option value="1">1 天</option>
-          <option value="2">2 天</option>
-          <option value="3" selected>3 天</option>
-          <option value="4">4 天</option>
-          <option value="5">5 天</option>
-          <option value="6">6 天</option>
-          <option value="7">7 天</option>
-        </select>
-      </div>
-      <div>
-        <label class="fld" for="people">出行人数</label>
-        <input id="people" type="number" min="1" max="20" value="2">
-      </div>
-      <div>
-        <label class="fld" for="budget">总预算（¥，可选）</label>
-        <input id="budget" type="number" min="0" step="100" placeholder="不填则不限制">
-      </div>
-      <div>
-        <label class="fld" for="startCity">出发城市（可选）</label>
-        <input id="startCity" type="text" placeholder="如：杭州">
-      </div>
-      <div>
-        <label class="fld" for="hmin">酒店预算下限（¥）</label>
-        <input id="hmin" type="number" min="0" step="50" value="300">
-      </div>
-      <div>
-        <label class="fld" for="hmax">酒店预算上限（¥）</label>
-        <input id="hmax" type="number" min="0" step="50" value="500">
-      </div>
+          <option value="" selected>由 AI 判断</option>
+          <option value="1">1 天</option><option value="2">2 天</option><option value="3">3 天</option>
+          <option value="4">4 天</option><option value="5">5 天</option><option value="6">6 天</option><option value="7">7 天</option>
+        </select></div>
+      <div class="f"><label class="k" for="people">人数</label><input id="people" type="number" min="1" max="20" value="2"></div>
+      <div class="f"><label class="k" for="budget">总预算 ¥</label><input id="budget" type="number" min="0" step="100" placeholder="不限"></div>
+      <div class="f"><label class="k" for="startCity">出发城市</label><input id="startCity" type="text" placeholder="如 上海"></div>
+      <div class="f"><label class="k" for="hmin">酒店下限 ¥/晚</label><input id="hmin" type="number" min="0" step="50" value="300"></div>
+      <div class="f"><label class="k" for="hmax">酒店上限 ¥/晚</label><input id="hmax" type="number" min="0" step="50" value="500"></div>
     </div>
-
-    <label class="fld">生成步骤（可选项，默认全开）</label>
+    <div class="steps-k">生成步骤（默认全开）</div>
     <div class="opts" id="optToggles">
-      <span class="opt on" data-step="research"><span class="sw"></span>🔍 小红书调研</span>
-      <span class="opt on" data-step="enrich"><span class="sw"></span>🍽️ POI 丰富 + 美食</span>
-      <span class="opt on" data-step="distance"><span class="sw"></span>📏 距离优化</span>
-      <span class="opt on" data-step="flyai"><span class="sw"></span>💰 实时物价</span>
-      <span class="opt on" data-step="tips"><span class="sw"></span>📝 攻略建议</span>
+      <button type="button" class="opt on" data-step="research" aria-pressed="true"><i></i>小红书调研</button>
+      <button type="button" class="opt on" data-step="enrich" aria-pressed="true"><i></i>地点丰富与美食</button>
+      <button type="button" class="opt on" data-step="distance" aria-pressed="true"><i></i>距离优化</button>
+      <button type="button" class="opt on" data-step="flyai" aria-pressed="true"><i></i>实时物价</button>
+      <button type="button" class="opt on" data-step="tips" aria-pressed="true"><i></i>攻略叮嘱</button>
     </div>
+    <div class="xhs" id="xhsHint">正在检测小红书连接状态…</div>
+  </details>
+</main>
 
-    <div id="xhsHint" class="hint info">正在检测小红书连接状态…</div>
+<!-- 生成中视图 -->
+<main class="stage fade-in" id="viewProg" hidden>
+  <div class="kick">生成中 · 约 2 分钟</div>
+  <div class="city" id="progCity"></div>
+  <div class="now" id="liveMsg" aria-live="polite">任务已提交，等待执行…</div>
+  <div class="line" id="inkLine"><div class="base"></div><div class="ink" id="inkBar"></div></div>
+  <div class="log" id="stepLog"></div>
+  <button type="button" class="cancel" id="cancelBtn">取消</button>
+  <div class="errline" id="errLine" role="alert" hidden></div>
+  <button type="button" class="retry" id="retryBtn" hidden>重新填写</button>
+</main>
 
-    <button class="btn-primary" id="genBtn">✨ 生成行程手册</button>
-  </section>
-
-  <!-- 进度区 -->
-  <section class="card" id="progressSection" hidden>
-    <h2><span class="bar"></span>生成进度</h2>
-    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
-    <div class="live-msg" id="liveMsg">任务已提交，等待执行…</div>
-    <ol class="timeline" id="timeline"></ol>
-    <div class="row-actions">
-      <button class="btn-ghost danger" id="cancelBtn">⛔ 取消生成</button>
-    </div>
-  </section>
-
-  <!-- 结果区 -->
-  <section class="card" id="resultSection" hidden>
-    <div class="result-head">
-      <span class="rtitle">🎉 你的行程手册已生成</span>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn-ghost" id="newBtn">🔄 新行程</button>
-        <button class="btn-ghost" id="dlBtn">⬇️ 下载 HTML</button>
-      </div>
-    </div>
-    <iframe id="brochureFrame" title="行程手册预览" sandbox="allow-scripts allow-popups allow-forms"></iframe>
-  </section>
-
-  <footer>Curated by TripGenius · 地理数据 © 高德地图 · 小红书为可选项（缺失时自动降级内置推荐库）</footer>
+<!-- 完成视图 -->
+<div id="viewResult" hidden>
+  <iframe id="brochureFrame" title="行程手册" sandbox="allow-scripts allow-popups allow-forms allow-modals allow-downloads allow-popups-to-escape-sandbox"></iframe>
+  <div class="rlinks">
+    <button type="button" id="dlBtn">下载</button>
+    <button type="button" id="newBtn">新行程</button>
+  </div>
 </div>
 
 <script>
-/* ===== 步骤定义（与后端进度 step 字段一一对应） ===== */
-const STEPS = [
-  {key:'init',               label:'初始化',          icon:'🚀'},
-  {key:'research',           label:'小红书调研',      icon:'🔍'},
-  {key:'geocode',            label:'POI 地理编码',    icon:'🗺️'},
-  {key:'enrich',             label:'POI 丰富 + 美食', icon:'🍽️'},
-  {key:'distance',           label:'距离矩阵优化',    icon:'📏'},
-  {key:'transport_decision', label:'交通方式评估',    icon:'🚗'},
-  {key:'plan_itinerary',     label:'路线辩论规划',    icon:'✨'},
-  {key:'pricing',            label:'门票实时查询',    icon:'🎫'},
-  {key:'report',             label:'攻略报告生成',    icon:'📝'},
-  {key:'deliver',            label:'交付图文手册',    icon:'✅'},
-  {key:'done',               label:'全部完成',        icon:'🏁'},
+/* ===== 步骤定义（key 与后端进度 step 字段一一对应） ===== */
+var STEPS=[
+  {key:'init',label:'解析'},{key:'research',label:'调研'},{key:'geocode',label:'定位'},
+  {key:'enrich',label:'美食'},{key:'distance',label:'测距'},{key:'transport_decision',label:'交通'},
+  {key:'plan_itinerary',label:'排程'},{key:'pricing',label:'报价'},{key:'report',label:'成文'},
+  {key:'deliver',label:'成册'}
 ];
-const stepEls = {};
+function $(id){return document.getElementById(id);}
 
-/* ===== 主题切换（持久化） ===== */
-var themeTxt=document.getElementById('themeTxt');
+/* ===== 主题切换（持久化，键 tg-theme 与手册一致） ===== */
 function applyTheme(isDark){
   var h=document.documentElement;
-  if(isDark){h.classList.add('dark');h.classList.remove('light');themeTxt.textContent='浅色';}
-  else{h.classList.remove('dark');h.classList.add('light');themeTxt.textContent='深色';}
-}
-function toggleT(){applyTheme(!document.documentElement.classList.contains('dark'));try{localStorage.setItem('tg-theme',document.documentElement.classList.contains('dark')?'dark':'light');}catch(e){}}
-(function(){
-  var saved=null;try{saved=localStorage.getItem('tg-theme');}catch(e){}
-  var sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
-  applyTheme(saved? saved==='dark' : sysDark);
-})();
-
-/* ===== 渲染时间线骨架 ===== */
-(function buildTimeline(){
-  var tl=document.getElementById('timeline');
-  STEPS.forEach(function(s){
-    var li=document.createElement('li');
-    li.className='tl-item';
-    li.innerHTML='<div class="tl-dot"><span class="ic">'+s.icon+'</span></div>'+
-                 '<div class="tl-body"><div class="tl-label">'+s.label+'</div><div class="tl-sub" data-sub="'+s.key+'"></div></div>';
-    tl.appendChild(li);
-    stepEls[s.key]=li;
+  h.classList.toggle('dark',isDark);h.classList.toggle('light',!isDark);
+  document.querySelectorAll('#themeTxt [data-m]').forEach(function(s){
+    s.classList.toggle('on',(s.getAttribute('data-m')==='dark')===isDark);
   });
-})();
+}
+function toggleT(){
+  var dark=!document.documentElement.classList.contains('dark');
+  applyTheme(dark);
+  try{localStorage.setItem('tg-theme',dark?'dark':'light');}catch(e){}
+}
+applyTheme(document.documentElement.classList.contains('dark'));
 
-/* ===== 灵感 chips ===== */
-document.getElementById('inspChips').addEventListener('click',function(e){
-  var c=e.target.closest('.chip');
-  if(!c)return;
-  document.getElementById('goal').value=c.textContent;
-  document.getElementById('goal').focus();
+/* ===== 视图切换：同一时间只显示一个 ===== */
+function showView(name){
+  $('viewCompose').hidden=name!=='compose';
+  $('viewProg').hidden=name!=='prog';
+  $('viewResult').hidden=name!=='result';
+  $('topbar').hidden=name==='result';
+  window.scrollTo(0,0);
+}
+
+/* ===== 输入框：自动增高 / 回车提交 ===== */
+var goalEl=$('goal');
+function growGoal(){
+  if(!goalEl.value){goalEl.style.height='';return;} // 空值保持单行
+  goalEl.style.height='auto';goalEl.style.height=goalEl.scrollHeight+'px';
+}
+goalEl.addEventListener('input',growGoal);
+goalEl.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('genBtn').click();}
+});
+window.addEventListener('resize',growGoal);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(growGoal);
+
+/* ===== 示例短语：点击填入 ===== */
+$('inspChips').addEventListener('click',function(e){
+  var b=e.target.closest('button');
+  if(!b)return;
+  goalEl.value=b.textContent;
+  growGoal();goalEl.focus();
 });
 
 /* ===== 步骤开关 ===== */
-document.getElementById('optToggles').addEventListener('click',function(e){
+$('optToggles').addEventListener('click',function(e){
   var o=e.target.closest('.opt');
   if(!o)return;
   o.classList.toggle('on');
+  o.setAttribute('aria-pressed',o.classList.contains('on')?'true':'false');
 });
-
-/* ===== 小红书状态检测（非阻塞提示） ===== */
-fetch('/api/check-opencli').then(function(r){return r.json();}).then(function(d){
-  var el=document.getElementById('xhsHint');
-  if(d.ok){
-    el.className='hint ok';
-    el.textContent='✅ 已连接小红书，将使用真实笔记辅助推荐';
-  }else{
-    el.className='hint warn';
-    el.textContent='⚠️ 未连接小红书（'+ (d.message||'未检测到登录态') +'），将自动降级为内置推荐库，不影响生成';
-  }
-}).catch(function(){
-  var el=document.getElementById('xhsHint');
-  el.className='hint info';
-  el.textContent='ℹ️ 小红书状态检测失败，将使用内置推荐库生成';
-});
-
-/* ===== 工具 ===== */
-function setBar(pct){document.getElementById('barFill').style.width=Math.max(0,Math.min(100,pct))+'%';}
-function markStep(step){
-  var idx=STEPS.findIndex(function(s){return s.key===step;});
-  if(idx<0)return; // 未知子步骤：仅更新文案
-  STEPS.forEach(function(s,i){
-    var el=stepEls[s.key];
-    el.classList.remove('active','done');
-    if(i<idx)el.classList.add('done');
-    else if(i===idx)el.classList.add('active');
-  });
-  if(step==='done'){STEPS.forEach(function(s){stepEls[s.key].classList.add('done');stepEls[s.key].classList.remove('active');});}
-}
-function setSub(step,msg){
-  var el=document.querySelector('[data-sub="'+step+'"]');
-  if(el)el.textContent=msg||'';
-}
-
-/* ===== 生成流程 ===== */
-var currentTaskId=null, es=null;
 function getSelectedSteps(){
   var arr=[];
   document.querySelectorAll('#optToggles .opt.on').forEach(function(o){arr.push(o.getAttribute('data-step'));});
   return arr;
 }
-function resetProgress(){
-  setBar(0);
-  document.getElementById('liveMsg').textContent='任务已提交，等待执行…';
-  STEPS.forEach(function(s){stepEls[s.key].classList.remove('active','done');setSub(s.key,'');});
+
+/* ===== 小红书状态检测（非阻塞提示，仅 textContent） ===== */
+(function(){
+  var el=$('xhsHint');
+  fetch('/api/check-opencli').then(function(r){return r.json();}).then(function(d){
+    if(d.ok){
+      el.className='xhs ok';
+      el.textContent='已连接小红书，将使用真实笔记辅助推荐';
+    }else{
+      el.className='xhs warn';
+      el.textContent='未连接小红书（'+(d.message||'未检测到登录态')+'），将自动降级为内置推荐库，不影响生成';
+    }
+  }).catch(function(){
+    el.className='xhs';
+    el.textContent='小红书状态检测失败，将使用内置推荐库生成';
+  });
+})();
+
+/* ===== 墨线时间轴 ===== */
+var lineEl=$('inkLine'), inkBar=$('inkBar'), LAST=STEPS.length-1;
+STEPS.forEach(function(s,i){
+  var st=document.createElement('div');
+  st.className='st';
+  st.style.left=(i/LAST*100)+'%';
+  st.appendChild(document.createElement('i'));
+  var sp=document.createElement('span');
+  sp.textContent=s.label;
+  st.appendChild(sp);
+  lineEl.appendChild(st);
+  s.el=st;
+});
+var curIdx=0, stepMsg={};
+function renderLine(){
+  STEPS.forEach(function(s,i){
+    s.el.classList.toggle('done',i<curIdx);
+    s.el.classList.toggle('cur',i===curIdx);
+  });
+  inkBar.style.width=(Math.min(curIdx,LAST)/LAST*100)+'%';
+  inkBar.classList.toggle('full',curIdx>=LAST);
 }
-function startStream(taskId){
+function renderLog(){
+  var box=$('stepLog'), rows=[];
+  STEPS.forEach(function(s,i){
+    if(i>=curIdx||!stepMsg[s.key])return;
+    var row=document.createElement('div');
+    var b=document.createElement('b');
+    b.textContent=s.label;
+    row.appendChild(b);
+    row.appendChild(document.createTextNode(' · '+stepMsg[s.key]));
+    rows.push(row);
+  });
+  box.replaceChildren.apply(box,rows);
+}
+function markStep(step,final){
+  var idx;
+  if(step==='done'){
+    if(!final)return; // 多城市时子流水线也会发 step=done：只有整个任务完成（d.done）才把墨线推满
+    idx=STEPS.length;
+  }else{
+    idx=STEPS.findIndex(function(s){return s.key===step;});
+    if(idx<0)return; // 未知子步骤：仅更新文案
+  }
+  if(idx>curIdx)curIdx=idx; // 墨线只前进、不回退
+  renderLine();renderLog();
+}
+function setCity(c){$('progCity').textContent=String(c).slice(0,10);}
+
+/* ===== 生成流程 ===== */
+var currentTaskId=null, es=null;
+function resetProgress(goal){
+  curIdx=0;stepMsg={};
+  lineEl.classList.remove('stopped');
+  setCity(Array.from(goal).slice(0,4).join(''));
+  $('liveMsg').textContent='任务已提交，等待执行…';
+  $('errLine').hidden=true;$('retryBtn').hidden=true;$('cancelBtn').hidden=false;
+  renderLine();renderLog();
+}
+function startStream(taskId,goal){
   currentTaskId=taskId;
-  resetProgress();
-  document.getElementById('progressSection').hidden=false;
-  document.getElementById('resultSection').hidden=true;
-  document.getElementById('progressSection').scrollIntoView({behavior:'smooth',block:'start'});
+  resetProgress(goal);
+  showView('prog');
   if(es)es.close();
   es=new EventSource('/stream/'+taskId);
   es.onmessage=function(ev){
     var d;try{d=JSON.parse(ev.data);}catch(e){return;}
-    if(d.pct!=null)setBar(d.pct);
-    if(d.message)document.getElementById('liveMsg').textContent=d.message;
-    if(d.step){markStep(d.step);setSub(d.step,d.message);}
+    if(d.city)setCity(d.city);
+    if(d.message)$('liveMsg').textContent=d.message;
+    if(d.step){
+      if(d.message&&STEPS.some(function(s){return s.key===d.step;}))stepMsg[d.step]=d.message;
+      markStep(d.step,d.done===true&&!d.failed&&!d.cancelled);
+    }
     if(d.done){
       if(es){es.close();es=null;}
       if(d.cancelled){
-        document.getElementById('liveMsg').textContent=d.message||'⛔ 任务已取消';
+        showError(d.message||'任务已取消');
       }else if(d.failed){
         showError(d.error||'生成失败');
       }else{
@@ -417,73 +389,77 @@ function startStream(taskId){
   es.onerror=function(){/* 连接关闭或中断，等待 done/failed */};
 }
 function showResult(taskId){
-  setBar(100);
-  document.getElementById('resultSection').hidden=false;
-  document.getElementById('brochureFrame').src='/result/'+taskId;
-  document.getElementById('dlBtn').onclick=function(){window.open('/download/'+taskId,'_blank');};
-  document.getElementById('resultSection').scrollIntoView({behavior:'smooth',block:'start'});
+  markStep('done',true);
+  var theme=document.documentElement.classList.contains('dark')?'dark':'light';
+  $('brochureFrame').src='/result/'+taskId+'?theme='+theme; // 手册内读不到父页 localStorage（沙箱无 same-origin），主题经查询参数带入
+  $('dlBtn').onclick=function(){window.open('/download/'+taskId,'_blank');};
+  showView('result');
 }
 function showError(msg){
-  var sec=document.getElementById('resultSection');
-  var frame=document.getElementById('brochureFrame');
-  if(frame && frame.tagName==='IFRAME'){
-    var esc=String(msg||'未知错误')
-      .replace(/&/g,'&amp;')
-      .replace(/</g,'&lt;')
-      .replace(/>/g,'&gt;')
-      .replace(/"/g,'&quot;')
-      .replace(/'/g,'&#39;');
-    frame.srcdoc='<!DOCTYPE html><html><body style="margin:0;padding:40px;font-family:system-ui,-apple-system,sans-serif;color:#C0392B;font-weight:700;">❌ 生成失败：'+esc+'</body></html>';
-  }
-  sec.hidden=false;
-  sec.scrollIntoView({behavior:'smooth',block:'start'});
+  lineEl.classList.add('stopped');
+  $('cancelBtn').hidden=true;
+  $('errLine').textContent=String(msg||'生成失败');
+  $('errLine').hidden=false;
+  $('retryBtn').hidden=false;
+}
+function backToCompose(){
+  if(es){es.close();es=null;}
+  var f=$('brochureFrame');
+  f.src='about:blank';
+  var btn=$('genBtn');btn.disabled=false;btn.textContent='落笔生成';
+  showView('compose');
+  growGoal();goalEl.focus();
+}
+function formMsg(t){
+  var el=$('formMsg');
+  el.textContent=t||'';
+  el.hidden=!t;
 }
 
-document.getElementById('genBtn').addEventListener('click',function(){
-  var goal=document.getElementById('goal').value.trim();
-  if(!goal){document.getElementById('goal').focus();document.getElementById('liveMsg').textContent='请先描述你的旅行目标';return;}
-  var btn=this;btn.disabled=true;btn.textContent='⏳ 生成中…';
-  var hmin=parseInt(document.getElementById('hmin').value,10)||300;
-  var hmax=parseInt(document.getElementById('hmax').value,10)||500;
-  if(hmin>hmax){var tmp=hmin;hmin=hmax;hmax=tmp;document.getElementById('hmin').value=hmin;document.getElementById('hmax').value=hmax;}
+$('genBtn').addEventListener('click',function(){
+  var goal=goalEl.value.trim();
+  formMsg('');
+  if(!goal){goalEl.focus();formMsg('先说一句你想去哪里吧');return;}
+  var btn=this;btn.disabled=true;btn.textContent='落笔中…';
+  var hmin=parseInt($('hmin').value,10)||300;
+  var hmax=parseInt($('hmax').value,10)||500;
+  if(hmin>hmax){var tmp=hmin;hmin=hmax;hmax=tmp;$('hmin').value=hmin;$('hmax').value=hmax;}
   var payload={
     goal:goal,
-    days:parseInt(document.getElementById('days').value,10)||null,
-    people:parseInt(document.getElementById('people').value,10)||null,
-    budget:document.getElementById('budget').value?parseInt(document.getElementById('budget').value,10):null,
+    days:parseInt($('days').value,10)||null,
+    people:parseInt($('people').value,10)||null,
+    budget:$('budget').value?parseInt($('budget').value,10):null,
     hotel_budget_min:hmin,
     hotel_budget_max:hmax,
-    prefs:{start_city:document.getElementById('startCity').value.trim()},
+    prefs:{start_city:$('startCity').value.trim()},
     steps:getSelectedSteps()
   };
   fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
     .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
     .then(function(o){
-      btn.disabled=false;btn.textContent='✨ 生成行程手册';
-      if(!o.ok){alert((o.j&&o.j.detail)||'提交失败');return;}
-      startStream(o.j.task_id);
+      btn.disabled=false;btn.textContent='落笔生成';
+      if(!o.ok){
+        var det=o.j&&o.j.detail;
+        formMsg(typeof det==='string'&&det?det:'提交失败，请检查填写内容');
+        return;
+      }
+      startStream(o.j.task_id,goal);
     })
-    .catch(function(){btn.disabled=false;btn.textContent='✨ 生成行程手册';alert('网络错误，请重试');});
+    .catch(function(){btn.disabled=false;btn.textContent='落笔生成';formMsg('网络错误，请重试');});
 });
 
-document.getElementById('cancelBtn').addEventListener('click',function(){
+$('cancelBtn').addEventListener('click',function(){
   if(!currentTaskId)return;
-  document.getElementById('liveMsg').textContent='正在中断…';
+  $('liveMsg').textContent='正在中断…';
   fetch('/cancel/'+currentTaskId,{method:'POST'}).then(function(r){
-    if(!r.ok){
-      document.getElementById('liveMsg').textContent='取消请求失败';
-    }
+    if(!r.ok)$('liveMsg').textContent='取消请求失败';
   }).catch(function(){
-    document.getElementById('liveMsg').textContent='取消请求发送异常';
+    $('liveMsg').textContent='取消请求发送异常';
   });
 });
 
-document.getElementById('newBtn').addEventListener('click',function(){
-  document.getElementById('resultSection').hidden=true;
-  if(es)es.close();
-  document.getElementById('composeCard').scrollIntoView({behavior:'smooth',block:'start'});
-  document.getElementById('goal').focus();
-});
+$('retryBtn').addEventListener('click',backToCompose);
+$('newBtn').addEventListener('click',backToCompose);
 </script>
 </body>
 </html>

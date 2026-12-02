@@ -1,8 +1,14 @@
 """
-Jinja2-based brochure renderer.
-Replaces the old f-string HTML generation with template-based rendering.
+手册渲染：视图 dict（utils.brochure.view.build_view 产出）→ 单文件 HTML（Jinja2 子模板）。
+
+- 所有外部 / LLM 文本经 Jinja2 autoescape 输出；`|safe` 只用于内联 CSS / Leaflet / 经 _js_json 的地图数据。
+- 字体：模板里的 `/*__INK_FONTS__*/` 占位在渲染后替换为「按本手册实际用字」子集化的 @font-face。
 """
-import os, json, time
+import copy
+import html as _html
+import json
+import re
+from functools import lru_cache
 from pathlib import Path
 
 try:
@@ -11,7 +17,39 @@ try:
 except ImportError:
     HAS_JINJA2 = False
 
+from utils.brochure.view import cn_num
+from utils.design import assets
+from utils.design.fontembed import font_face_css
+
 _TEMPLATE_DIR = Path(__file__).parent / "templates"
+_FONT_PLACEHOLDER = "/*__INK_FONTS__*/"
+# 脚本里画进地图标记 / 弹层的固定字符（不在 HTML 文本里，需另行并入字体子集）
+_SCRIPT_CHARS = "一二三四五六七八九十宿住处"
+_BIG_NUM = "零壹贰叁肆伍陆柒捌玖拾"
+
+_VIEW_DEFAULTS = {
+    "cover": {"city": "", "cities": [], "long": False, "trip_label": "", "date_range": "", "meta": []},
+    "days": [],
+    "map_items": [],
+    "map_days": [],
+    "hotels": {"days": [], "more": []},
+    "tickets": [],
+    "budget": None,
+    "weather": None,
+    "transport": {"legs": [], "pv": [], "lines": []},
+    "food_highlights": [],
+    "tips": [],
+    "research_source": "",
+    "validation_removed": 0,
+    "export_base": "",
+    "generated_ts": "",
+    "heavy_text": "",
+}
+
+_TAG_RE = re.compile(r"<[^>]+>")
+_SCRIPT_RE = re.compile(r"<script\b.*?</script>", re.S | re.I)
+_STYLE_RE = re.compile(r"<style\b.*?</style>", re.S | re.I)
+_LEG_DAY_RE = re.compile(r"^\s*Day\s*(\d+)\s*$", re.I)
 
 
 def _fmt_ttl(hours):
@@ -35,89 +73,73 @@ def _data_notes():
     ]
 
 
+def _js_json(obj):
+    r"""Serialize object to JSON safe for embedding in <script> tag.
+
+    Every "<" becomes \u003c (still valid JSON), which neutralizes </script, <script and <!-- alike.
+    """
+    return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def _visible_text(html):
+    """HTML 中用户可见的文字：去掉 <script>/<style>/标签并还原实体，用于字体子集化取字。"""
+    text = _SCRIPT_RE.sub("", html)
+    text = _STYLE_RE.sub("", text)
+    text = _TAG_RE.sub("", text)
+    return _html.unescape(text)
+
+
+def _big_num(n):
+    """1→壹 … 10→拾（分节序号）；超出范围回落为阿拉伯数字。"""
+    try:
+        n = int(n)
+    except (TypeError, ValueError):
+        return str(n)
+    return _BIG_NUM[n] if 0 < n < len(_BIG_NUM) else str(n)
+
+
+def _leg_day(label):
+    """交通段的 "Day 1" → "第 一 日"；其他文本原样返回。"""
+    m = _LEG_DAY_RE.match(str(label or ""))
+    return f"第 {cn_num(int(m.group(1)))} 日" if m else str(label or "")
+
+
+@lru_cache(maxsize=1)
 def _get_env():
-    """Get the Jinja2 environment, caching the template loader."""
-    return Environment(
+    env = Environment(
         loader=FileSystemLoader(str(_TEMPLATE_DIR)),
         autoescape=select_autoescape(["html", "htm"]),
+        trim_blocks=True,
+        lstrip_blocks=True,
     )
+    env.filters["cn"] = cn_num
+    env.filters["big"] = _big_num
+    env.filters["legday"] = _leg_day
+    return env
 
 
-def render_brochure(
-    city,
-    trip_label,
-    date_range_str,
-    accommodation,
-    cover_extra_html,
-    day_html,
-    hotel_html,
-    tips_html,
-    weather_html,
-    budget_html,
-    tickets_html,
-    food_highlights_html,
-    transport_html,
-    day_map_labels,
-    map_items_json,
-    all_hotels_json,
-    research_source,
-    generated_ts,
-    validation_removed=0,
-    export_base="",
-):
-    """
-    Render the brochure HTML from the Jinja2 template.
-    
-    Args:
-        city: Destination city name
-        trip_label: e.g. "三日深度游"
-        date_range_str: e.g. "7月5日—7日"
-        accommodation: Accommodation description
-        cover_extra_html: Extra cover metadata HTML
-        day_html: Joined HTML string for all day sections
-        hotel_html: Joined HTML string for all hotel sections
-        tips_html: Travel tips section HTML
-        weather_html: Weather section HTML
-        budget_html: Budget section HTML
-        food_highlights_html: Food highlights section HTML
-        transport_html: Transport guide section HTML
-        day_map_labels: List of dicts with "day" keys for map tabs
-        map_items_json: JSON string for map markers
-        all_hotels_json: JSON string for hotel data
-        generated_ts: Generation timestamp string
-        
-    Returns:
-        Complete HTML string for the brochure page.
-    """
+def render_brochure(view):
+    """视图 dict → 完整手册 HTML。缺省键按 _VIEW_DEFAULTS 补空值。"""
     if not HAS_JINJA2:
         raise RuntimeError(
             "Jinja2 is required for brochure rendering. "
             "Install it with: pip install jinja2>=3.0.0"
         )
-
-    env = _get_env()
-    template = env.get_template("brochure.html")
-
-    return template.render(
-        city=city,
-        trip_label=trip_label,
-        date_range_str=date_range_str,
-        accommodation=accommodation,
-        cover_extra_html=cover_extra_html,
-        day_html=day_html,
-        hotel_html=hotel_html,
-        tips_html=tips_html,
-        weather_html=weather_html,
-        budget_html=budget_html,
-        tickets_html=tickets_html,
-        food_highlights_html=food_highlights_html,
-        transport_html=transport_html,
-        day_map_labels=day_map_labels,
-        map_items_json=map_items_json,
-        all_hotels_json=all_hotels_json,
-        research_source=research_source,
-        generated_ts=generated_ts,
-        validation_removed=validation_removed,
-        export_base=export_base,
+    ctx = copy.deepcopy(_VIEW_DEFAULTS)
+    view = view or {}
+    for key, value in view.items():
+        ctx[key] = {**ctx[key], **value} if key == "cover" and isinstance(value, dict) else value
+    ctx.update(
         data_notes=_data_notes(),
+        map_json=_js_json(ctx["map_items"]),
+        ink_css=assets.read_text(assets.INK_CSS),
+        leaflet_css=assets.read_text(assets.LEAFLET_CSS),
+        leaflet_js=assets.read_text(assets.LEAFLET_JS),
     )
+    page = _get_env().get_template("brochure.html").render(**ctx)
+    fonts = font_face_css(_visible_text(page) + _SCRIPT_CHARS, ctx["heavy_text"])
+    # 只在 <style> 块内替换占位，避免城市名等用户文本里出现同样的字面量时被误替换
+    start = page.index("<style")
+    end = page.index("</style>", start)
+    block = page[start:end].replace(_FONT_PLACEHOLDER, fonts, 1)
+    return page[:start] + block + page[end:]

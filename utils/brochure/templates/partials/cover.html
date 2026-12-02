@@ -1,0 +1,14 @@
+<header class="cover{{ ' cover-long' if cover.long }}">
+  <div class="cv fade-in">
+    <h1 class="vt">{{ cover.cities|join('·') if cover.cities else cover.city }}</h1>
+    {% if cover.trip_label %}<div class="vs">{{ cover.trip_label }}</div>{% endif %}
+  </div>
+  <div class="seal cv-seal">行旅<br>手记</div>
+  {% if cover.meta %}
+  <div class="cmeta fade-in">
+    {% for m in cover.meta %}
+    <div class="m"><i>{{ m.k }}</i>{{ m.v }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</header>

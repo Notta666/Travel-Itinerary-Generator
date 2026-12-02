@@ -63,7 +63,8 @@ def step_9_deliver(context):
                           start_date=context.get("start_date", ""),
                           research_source=prefs.get("research_source", ""),
                           flyai_prices=context.get("flyai_prices", {}),
-                          validation=context.get("validation"))
+                          validation=context.get("validation"),
+                          budget_estimated=prefs.get("budget_estimated", False))
             context["brochure_path"] = path
             logger.info(f"  📖 手册: {path}")
         except Exception as e:

@@ -1,0 +1,27 @@
+{% from "partials/_macros.html" import pv, photo, warn %}
+{% for d in days %}
+<section class="day" id="day-{{ d.num }}">
+  <div class="dh">
+    <div class="n">第 {{ d.cn }} 日</div>
+    {% if d.title %}<h2 class="t">{{ d.title }}</h2>{% endif %}
+    {% if d.date_label %}<div class="dd">{{ d.date_label }}</div>{% endif %}
+    <div class="ln"></div>
+  </div>
+  {% if d.summary %}<p class="sum">{{ d.summary }}</p>{% endif %}
+  {% for it in d['items'] %}
+  {% if it.transit %}<div class="walk">{{ it.transit }}</div>{% endif %}
+  <article class="stop{{ ' np' if not it.photo }}">
+    {{ photo(it.photo, it.watermark, it.name) }}
+    <div class="body">
+      <div class="row"><h3 class="nm">{{ it.name }}</h3>{% if it.time %}<span class="time">{{ it.time }}</span>{% endif %}</div>
+      {% if it.note %}<p class="ds">{{ it.note }}</p>{% endif %}
+      {% if it.tags or it.warn %}
+      <div class="tg">{% for t in it.tags %}<span class="tag">{{ t }}</span>{% endfor %}{% for w in it.warn %}{{ warn(w) }}{% endfor %}</div>
+      {% endif %}
+      {% if it.address %}<p class="ad">{{ it.address }}</p>{% endif %}
+      {% for p in it.pv %}{{ pv(p) }}{% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endfor %}

@@ -40,7 +40,7 @@ class TestBrochureUnresolved(unittest.TestCase):
                                        "night_weather": "多云", "temp_range": "28~35°C"}]},
                 tips={},
             )
-        self.assertIn('<span class="t tr">📍 位置待核实</span>', html, "未解析 POI 应在卡片标注「位置待核实」")
+        self.assertIn('<span class="tag warn">位置待核实</span>', html, "未解析 POI 应在卡片标注「位置待核实」")
         self.assertIn("内置推荐库", html, "research_source=default_pois 应渲染数据来源徽标")
         self.assertIn("121.49", html, "已解析 POI 坐标仍应出现在地图数据中")
 
@@ -55,7 +55,7 @@ class TestBrochureUnresolved(unittest.TestCase):
         with patch("utils.brochure._fetch_photos_batch", return_value={}), \
              patch("utils.brochure._search_hotels", return_value=[]):
             html = generate_brochure(itinerary, "上海", research_source="xiaohongshu", tips={})
-        self.assertNotIn('<span class="t tr">📍 位置待核实</span>', html)
+        self.assertNotIn('<span class="tag warn">位置待核实</span>', html)
         self.assertNotIn("内置推荐库", html)
 
 

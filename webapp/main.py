@@ -8,7 +8,7 @@ import json, re, uuid, asyncio, threading, urllib.parse
 from html import escape
 from pydantic import BaseModel, Field
 
-from webapp.config import STATIC_DIR, TEMPLATES_DIR, OUTPUTS_DIR, DB_PATH, CORS_ORIGINS, HOST, PORT
+from webapp.config import STATIC_DIR, DESIGN_STATIC_DIR, TEMPLATES_DIR, OUTPUTS_DIR, DB_PATH, CORS_ORIGINS, HOST, PORT
 from webapp.db import _init_db, store_task, update_task, get_task
 from webapp.task_manager import _run_pipeline_task, cancel_task
 
@@ -31,6 +31,7 @@ app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["P
 
 # Static files and templates setup
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/design", StaticFiles(directory=DESIGN_STATIC_DIR), name="design")
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
 # Initialize database
@@ -86,6 +87,31 @@ class GenerateRequest(BaseModel):
 
     def get(self, key: str, default=None):
         return getattr(self, key, default)
+
+
+def _ink_message_page(title: str, detail: str = "", *, tone: str = "info", status_code: int = 200) -> HTMLResponse:
+    """水墨风格的小提示页（米白底、宋体栈）；title/detail 一律转义。"""
+    color = "#C23B22" if tone == "error" else "#1C1C1C"
+    detail_html = f'<p style="color:#555;margin:14px 0 0;font-size:15px;line-height:1.8;">{escape(detail)}</p>' if detail else ""
+    html = (
+        '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        f'<title>{escape(title)}</title></head>'
+        '<body style="margin:0;background:#FBFAF7;color:#1C1C1C;'
+        'font-family:&quot;Noto Serif SC&quot;,&quot;Source Han Serif SC&quot;,&quot;Songti SC&quot;,STSong,SimSun,serif;">'
+        '<div style="padding:96px 24px;text-align:center;">'
+        f'<h2 style="margin:0;font-weight:700;letter-spacing:.08em;color:{color};">{escape(title)}</h2>'
+        f'{detail_html}</div></body></html>'
+    )
+    return HTMLResponse(html, status_code=status_code)
+
+
+def _progress_event(idx: int, p: dict) -> str:
+    """把一条进度记录格式化为 SSE 事件；记录带 city 时一并下发。"""
+    payload = {"message": p.get("message", ""), "step": p.get("step", ""), "pct": p.get("pct", 0), "done": False}
+    if p.get("city"):
+        payload["city"] = p["city"]
+    return f"id: {idx}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
 @app.get("/health")
@@ -186,6 +212,9 @@ async def get_status(task_id: str):
         "created": task.get("created", 0),
         "progress": progress_data,
     }
+    city = next((p.get("city") for p in reversed(progress_data) if isinstance(p, dict) and p.get("city")), "")
+    if city:
+        resp["city"] = city
     if task["status"] == "completed":
         resp["result"] = task.get("result", {})
     if task["status"] == "failed":
@@ -200,15 +229,15 @@ async def get_result(task_id: str):
     """Get the complete brochure page."""
     task = _get_task(task_id)
     if not task:
-        return HTMLResponse("<div style='padding:40px;text-align:center;'><h2>任务不存在</h2></div>", status_code=404)
+        return _ink_message_page("任务不存在", status_code=404)
     if task["status"] == "failed":
         err_msg = task.get("error", "行程生成失败")
-        return HTMLResponse(f"<div style='padding:40px;text-align:center;color:#e53e3e;font-family:sans-serif;'><h2>生成失败</h2><p>{escape(err_msg)}</p></div>", status_code=400)
+        return _ink_message_page("生成失败", err_msg, tone="error", status_code=400)
     if task["status"] != "completed":
-        return HTMLResponse(f"<div style='padding:40px;text-align:center;font-family:sans-serif;'><h2>任务未完成</h2><p>当前状态: {escape(str(task['status']))}</p></div>", status_code=400)
+        return _ink_message_page("任务未完成", f"当前状态: {task['status']}", status_code=400)
     brochure_html = task.get("result", {}).get("brochure", "")
     if not brochure_html:
-        return HTMLResponse("<div style='padding:40px;text-align:center;font-family:sans-serif;'><h2>手册生成中，请稍后查看</h2></div>")
+        return _ink_message_page("手册生成中，请稍后查看")
     # 手册内导出链接是相对同目录文件名；经 /result 访问时改写为下载路由
     brochure_path = task.get("result", {}).get("brochure_path", "")
     if brochure_path:
@@ -318,7 +347,7 @@ async def stream_progress(task_id: str, request: Request, seen: int = None):
                 progress = []
             if len(progress) > seen_idx:
                 for idx, p in enumerate(progress[seen_idx:], start=seen_idx + 1):
-                    yield f"id: {idx}\ndata: {json.dumps({'message': p.get('message', ''), 'step': p.get('step', ''), 'pct': p.get('pct', 0), 'done': False}, ensure_ascii=False)}\n\n"
+                    yield _progress_event(idx, p)
                 seen_idx = len(progress)
             if task["status"] == "completed":
                 yield f"data: {json.dumps({'message': '✅ 任务完成', 'done': True}, ensure_ascii=False)}\n\n"

@@ -75,7 +75,7 @@ def _coords(slot, poi_idx):
     return None, None
 
 
-def _time_minutes(time_slot):
+def time_minutes(time_slot):
     """time_slot → (start_min, end_min) 或 None。支持 HH:MM-HH:MM 与单个 HH:MM（默认 60 分钟）。"""
     rng = parse_time_range(time_slot)
     if rng:
@@ -89,15 +89,23 @@ def _time_minutes(time_slot):
     return None
 
 
-def _sort_key(time_slot, original_idx):
-    rng = _time_minutes(time_slot)
+_time_minutes = time_minutes  # 旧私有名别名
+
+
+def sort_minute(time_slot):
+    """time_slot → 当天排序用的分钟数（钟点 > 时段词 > 默认 720）；手册与 .ics 共用，保证顺序一致。"""
+    rng = time_minutes(time_slot)
     if rng:
-        return rng[0], original_idx
+        return rng[0]
     text = str(time_slot or "")
     for kw, minute in _PERIOD_ORDER:
         if kw in text:
-            return minute, original_idx
-    return 720, original_idx
+            return minute
+    return 720
+
+
+def _sort_key(time_slot, original_idx):
+    return sort_minute(time_slot), original_idx
 
 
 def _day_slots(day, poi_idx):
@@ -111,7 +119,7 @@ def _day_slots(day, poi_idx):
             continue
         lat, lng = _coords(s, poi_idx)
         out.append({"slot": s, "name": str(s["name"]).strip(), "lat": lat, "lng": lng,
-                    "time": _time_minutes(s.get("time_slot"))})
+                    "time": time_minutes(s.get("time_slot"))})
     return out
 
 

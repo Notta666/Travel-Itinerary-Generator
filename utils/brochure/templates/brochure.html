@@ -1,450 +1,72 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="light">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>{{ city }} 旅游手册 | {{ trip_label }}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>
-/* ============ 设计令牌：浅/深无缝 · 毛玻璃旅行 App ============ */
-:root{
-  --bg-1:#eaf1f8; --bg-2:#dde9f3; --bg-3:#eaf6f1;
-  --text:#15233b; --muted:#5d6e86;
-  --surface:rgba(255,255,255,0.55);
-  --surface-2:rgba(255,255,255,0.74);
-  --surface-solid:#ffffff;
-  --border:rgba(21,35,59,0.10);
-  --border-strong:rgba(21,35,59,0.16);
-  --accent:#0E9F8E;          /* 青绿：主色（饱和度受控，非紫蓝） */
-  --accent-2:#E08A3C;        /* 暖琥珀：阳光/预算 */
-  --accent-soft:rgba(14,159,142,0.12);
-  --warn:#C2680E;            /* 未解析/待核实 */
-  --warn-soft:rgba(194,104,14,0.14);
-  --shadow:0 12px 40px rgba(15,30,55,0.10);
-  --shadow-sm:0 6px 18px rgba(15,30,55,0.08);
-  --radius:22px; --radius-sm:14px;
-  --maxw:1080px;
-  --font-sans:'Inter','Noto Sans SC',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
-  --font-disp:'Sora','Noto Serif SC',serif;
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ cover.city }} · 行旅手记</title>
+<script>
+/* 首屏前先套主题：localStorage 优先；沙箱 iframe 读不到或未保存时，只认 ?theme=dark|light */
+(function(){
+  var t=null;
+  try{t=localStorage.getItem('tg-theme');}catch(e){}
+  if(!t){try{var m=/[?&]theme=(dark|light)(?:&|$)/.exec(location.search);if(m)t=m[1];}catch(e){}}
+  try{
+    var dark=t?t==='dark':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if(dark)document.documentElement.classList.add('dark');
+  }catch(e){}
+})();
+/* 图片加载失败 → 文字卡（不拼接 HTML 字符串）；放在 <head>，保证 body 里任何图片报错前已定义 */
+function inkNoPhoto(img){
+  img.onerror=null;
+  var card=document.createElement('div');
+  card.className='nophoto';
+  var s=document.createElement('span');
+  s.textContent=img.getAttribute('data-w')||'';
+  card.appendChild(s);
+  var stop=img.closest?img.closest('.stop'):null;
+  if(stop)stop.classList.add('np');
+  if(img.parentNode)img.parentNode.replaceChild(card,img);
 }
-html.dark{
-  --bg-1:#0a1019; --bg-2:#0d1626; --bg-3:#0a1a1a;
-  --text:#e7eef8; --muted:#93a5be;
-  --surface:rgba(255,255,255,0.06);
-  --surface-2:rgba(255,255,255,0.10);
-  --surface-solid:#121b2b;
-  --border:rgba(255,255,255,0.12);
-  --border-strong:rgba(255,255,255,0.20);
-  --accent:#2DD4BF;
-  --accent-2:#FBBF24;
-  --accent-soft:rgba(45,212,191,0.14);
-  --warn:#F59E0B;
-  --warn-soft:rgba(245,158,11,0.16);
-  --shadow:0 14px 44px rgba(0,0,0,0.5);
-  --shadow-sm:0 6px 18px rgba(0,0,0,0.4);
-}
-
-*{box-sizing:border-box;}
-html,body{margin:0;padding:0;}
-body{
-  font-family:var(--font-sans);
-  color:var(--text);
-  background:var(--bg-1);
-  line-height:1.6;
-  -webkit-font-smoothing:antialiased;
-  transition:background-color .4s ease,color .4s ease;
-  min-height:100vh;
-}
-/* 背景柔光斑（毛玻璃氛围） */
-body::before{
-  content:"";position:fixed;inset:0;z-index:-2;
-  background:
-    radial-gradient(60vw 60vw at 12% 8%, var(--bg-3), transparent 60%),
-    radial-gradient(55vw 55vw at 88% 12%, rgba(224,138,60,0.10), transparent 60%),
-    radial-gradient(70vw 70vw at 50% 100%, var(--bg-2), transparent 65%),
-    linear-gradient(160deg,var(--bg-1),var(--bg-2));
-}
-body::after{
-  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  backdrop-filter:none;
-}
-
-/* 毛玻璃工具类 */
-.glass{
-  background:var(--surface);
-  backdrop-filter:blur(18px) saturate(160%);
-  -webkit-backdrop-filter:blur(18px) saturate(160%);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  box-shadow:var(--shadow);
-}
-.glass-2{
-  background:var(--surface-2);
-  backdrop-filter:blur(14px) saturate(150%);
-  -webkit-backdrop-filter:blur(14px) saturate(150%);
-  border:1px solid var(--border);
-  border-radius:var(--radius-sm);
-  box-shadow:var(--shadow-sm);
-}
-
-/* ============ 顶部栏 ============ */
-.topbar{
-  position:sticky;top:0;z-index:50;
-  display:flex;align-items:center;justify-content:space-between;
-  padding:14px clamp(16px,4vw,40px);
-  background:var(--surface);
-  backdrop-filter:blur(18px) saturate(160%);
-  -webkit-backdrop-filter:blur(18px) saturate(160%);
-  border-bottom:1px solid var(--border);
-}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:1.05rem;}
-.brand .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 0 0 4px var(--accent-soft);}
-.theme-btn{
-  display:inline-flex;align-items:center;gap:8px;cursor:pointer;
-  padding:8px 14px;border-radius:999px;border:1px solid var(--border-strong);
-  background:var(--surface-2);color:var(--text);font-size:.8rem;font-weight:600;transition:.2s;
-}
-.theme-btn:hover{border-color:var(--accent);color:var(--accent);}
-.theme-btn svg{width:16px;height:16px;}
-.topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
-.export-group{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;}
-.export-label{font-size:.75rem;color:var(--muted);font-weight:600;}
-a.theme-btn{text-decoration:none;}
-
-.wrap{max-width:var(--maxw);margin:0 auto;padding:0 clamp(16px,4vw,40px);}
-
-/* ============ 封面 ============ */
-.cover{position:relative;padding:clamp(36px,7vw,72px) 0 clamp(28px,5vw,52px);}
-.cover-eyebrow{
-  display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:700;
-  letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
-  padding:6px 14px;border-radius:999px;background:var(--accent-soft);margin-bottom:18px;
-}
-.cover h1{
-  font-family:var(--font-disp);font-weight:800;line-height:.98;letter-spacing:-.03em;
-  font-size:clamp(2.8rem,9vw,5.4rem);margin:0 0 14px;
-}
-.cover .trip-label{font-size:clamp(1.1rem,2.6vw,1.6rem);color:var(--muted);font-weight:600;margin-bottom:26px;}
-.cover-meta{display:flex;flex-wrap:wrap;gap:10px;}
-.meta-pill{
-  display:inline-flex;align-items:center;gap:8px;font-size:.85rem;font-weight:600;
-  padding:9px 15px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);
-}
-.meta-pill b{color:var(--text);font-weight:700;}
-.meta-pill .ic{opacity:.7;}
-.src-badge{
-  display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;
-  padding:9px 15px;border-radius:14px;color:var(--warn);background:var(--warn-soft);
-  border:1px solid var(--warn);
-}
-
-/* ============ 通用区块 ============ */
-.section-title{
-  display:flex;align-items:center;gap:12px;margin:38px 0 18px;
-  font-family:var(--font-disp);font-weight:800;font-size:1.5rem;letter-spacing:-.01em;
-}
-.section-title .bar{width:6px;height:26px;border-radius:6px;background:linear-gradient(180deg,var(--accent),var(--accent-2));}
-.section-title .sub{font-family:var(--font-sans);font-size:.8rem;font-weight:600;color:var(--muted);margin-left:auto;}
-
-/* ============ 逐日行程 ============ */
-.ds{margin:18px 0;padding:clamp(18px,3vw,30px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;}
-.dh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 18px 16px;border-radius:var(--radius-sm);color:#fff;}
-.dh .dn,.dh .dt,.dh .dd{color:#fff;line-height:1;margin:0;}
-.dn{font-family:var(--font-disp);font-weight:800;font-size:1.05rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;line-height:1;}
-.dt{font-family:var(--font-disp);font-weight:800;font-size:clamp(1.6rem,4vw,2.2rem);line-height:1;}
-.dd{font-weight:600;color:var(--muted);line-height:1;}
-.dsm{padding:14px 0;font-weight:600;color:var(--text);border-bottom:1px solid var(--border);}
-.ccont{padding-top:18px;display:flex;flex-direction:column;gap:18px;}
-
-.cr{display:flex;flex-direction:column;gap:14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);padding:14px;transition:.25s;}
-@media(min-width:760px){.cr{flex-direction:row;align-items:stretch;}.cr.r{flex-direction:row-reverse;}.cp{width:38%;aspect-ratio:4/5;}.cc{width:62%;padding-left:22px;}.cr.r .cc{padding-left:0;padding-right:22px;}}
-.cp{position:relative;overflow:hidden;border-radius:12px;background:var(--surface-solid);border:1px solid var(--border);min-height:200px;}
-.cp img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s;}
-.cp:hover img{transform:scale(1.06);}
-.cb{position:absolute;top:0;left:0;background:var(--accent);color:#fff;padding:4px 12px;font-weight:800;font-family:var(--font-disp);font-size:.8rem;border-bottom-right-radius:10px;}
-.po{position:absolute;bottom:0;left:0;width:100%;padding:12px 14px;background:linear-gradient(0deg,rgba(0,0,0,.72),transparent);color:#fff;font-weight:800;font-family:var(--font-disp);font-size:1rem;}
-.cc h3{font-family:var(--font-disp);font-size:1.4rem;font-weight:800;margin:0 0 12px;line-height:1.2;}
-.tw{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
-.t{border:1px solid var(--border-strong);padding:4px 10px;font-size:.72rem;font-weight:700;border-radius:999px;background:var(--surface);color:var(--text);letter-spacing:.02em;}
-.t.g{color:var(--accent);border-color:var(--accent);background:var(--accent-soft);}
-.t.m{color:var(--muted);}
-.t.b{color:var(--accent-2);border-color:var(--accent-2);background:rgba(224,138,60,.12);}
-.t.o{color:#b4690e;border-color:#b4690e;background:rgba(180,105,14,.12);}
-.t.ti{color:var(--muted);}
-.t.tr{color:var(--warn);border-color:var(--warn);background:var(--warn-soft);} /* 待核实坐标 / 交通标记 */
-.ad{font-size:.85rem;color:var(--muted);font-weight:600;margin:0 0 8px;}
-.nt{font-size:.85rem;border-left:3px solid var(--accent);padding-left:12px;margin:10px 0 0;font-style:italic;font-weight:600;color:var(--text);}
-
-/* ============ 酒店 ============ */
-.hs{margin:18px 0;}
-.ht{font-family:var(--font-disp);font-weight:800;font-size:1.2rem;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
-.hw{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;}
-.hc{position:relative;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);padding:16px;cursor:pointer;transition:.22s;overflow:hidden;}
-.hc:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:var(--accent);}
-.hc.selected{border-color:var(--accent);background:var(--accent-soft);}
-.hc-check{position:absolute;top:14px;right:14px;width:22px;height:22px;border:2px solid var(--border-strong);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.8rem;color:transparent;font-weight:900;transition:.2s;}
-.hc.selected .hc-check{background:var(--accent);border-color:var(--accent);color:#fff;}
-.hn{font-family:var(--font-disp);font-size:1.15rem;font-weight:800;display:block;margin-bottom:8px;}
-.hpic{width:100%;height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;display:block;}
-.hdy{background:var(--accent);color:#fff;font-size:.62rem;padding:2px 7px;border-radius:6px;font-weight:800;text-transform:uppercase;vertical-align:middle;margin-right:8px;}
-.hsg{color:var(--accent);font-weight:800;font-size:.85rem;}
-.hc-row2{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.85rem;}
-.hpr{font-size:1.2rem;font-weight:800;}
-.btn-book,.btn-booking{display:inline-block;border:1px solid var(--accent);background:var(--accent);color:#fff;padding:7px 16px;border-radius:999px;font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;transition:.2s;text-decoration:none;}
-.btn-book:hover,.btn-booking:hover{background:transparent;color:var(--accent);}
-
-/* ============ 预订 / 交通表 ============ */
-.booking-list{display:flex;flex-direction:column;gap:12px;}
-.bi-row{display:flex;flex-direction:column;gap:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);padding:16px;}
-@media(min-width:760px){.bi-row{flex-direction:row;align-items:center;}}
-.bi-icon{width:54px;height:54px;border:1px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;background:var(--surface);flex-shrink:0;}
-.bi-info{flex:1;}
-.bi-name{font-size:1.15rem;font-weight:800;font-family:var(--font-disp);margin-bottom:6px;}
-.bi-meta{font-size:.85rem;color:var(--muted);font-weight:600;}
-
-table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;background:var(--surface-2);}
-th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--border);}
-th{background:var(--accent-soft);font-weight:800;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);}
-tr:last-child td{border-bottom:none;}
-td{font-weight:600;}
-
-/* ============ 天气 ============ */
-.wf-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;margin-bottom:18px;}
-.wf{border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;text-align:center;background:var(--surface-2);}
-.wd{font-weight:800;font-size:1.05rem;}
-.ww{font-size:2.4rem;margin:10px 0;}
-.wt{font-weight:600;color:var(--muted);}
-.ws-row{display:flex;flex-wrap:wrap;gap:10px;}
-.ws{border:1px solid var(--border);border-radius:999px;padding:7px 14px;font-weight:600;font-size:.82rem;background:var(--surface-2);}
-
-/* ============ 预算 ============ */
-.bg{display:flex;flex-direction:column;gap:14px;}
-.bi{display:flex;align-items:center;gap:14px;font-weight:600;}
-.bn{width:90px;font-weight:800;}
-.bv{width:96px;font-weight:800;font-size:1.05rem;color:var(--accent);}
-.bp{width:48px;color:var(--muted);font-size:.85rem;}
-.bb{height:10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:999px;flex:1;min-width:40px;}
-.bt{margin-top:22px;padding-top:16px;border-top:2px solid var(--border);font-family:var(--font-disp);font-weight:800;font-size:1.3rem;}
-
-/* ============ 美食 / 建议 ============ */
-.fg{display:flex;gap:10px;flex-wrap:wrap;}
-.fc{padding:9px 16px;border:1px solid var(--border-strong);border-radius:999px;font-weight:800;background:var(--surface-2);}
-.ts ul.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;}
-.ts ul.tl li{padding:16px 18px;border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:var(--radius-sm);background:var(--surface-2);font-weight:600;font-size:.95rem;}
-.ts ul.tl li.tip-day{font-size:.95rem;font-weight:600;}
-
-/* ============ 地图 ============ */
-.map-controls{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
-.mt{border:1px solid var(--border-strong);padding:9px 16px;font-weight:800;font-size:.82rem;border-radius:999px;background:var(--surface-2);color:var(--text);transition:.2s;cursor:pointer;}
-.mt:hover,.mt.active{background:var(--accent);color:#fff;border-color:var(--accent);}
-.map-container{height:64vh;min-height:420px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
-.map-fallback{padding:40px;text-align:center;color:var(--muted);font-weight:600;}
-
-/* 数据溯源：来源 · 更新于；过期整行灰显 */
-.pv{font-size:.72rem;color:var(--muted);font-weight:500;margin:5px 0 0;line-height:1.5;}
-.pv.stale{opacity:.55;font-style:italic;}
-.data-note{margin-top:40px;padding:18px 22px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);font-size:.8rem;color:var(--muted);}
-.data-note h2{font-size:.95rem;margin:0 0 8px;color:var(--text);}
-.data-note ul{margin:0;padding-left:1.2em;}
-.data-note li{margin:4px 0;line-height:1.6;}
-footer{margin-top:48px;padding:28px 0;border-top:1px solid var(--border);text-align:center;font-size:.78rem;font-weight:600;color:var(--muted);letter-spacing:.04em;}
-
-/* 打印 / 存为 PDF：隐藏交互控件与地图，每日卡片不跨页，黑白友好 */
-@media print{
-  html,body,html.dark body{background:#fff !important;color:#000 !important;}
-  *{box-shadow:none !important;text-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
-  .no-print,.topbar,.map-controls,.map-container,.map-fallback,.mt,.btn-book,.leaflet-control-container,.theme-btn{display:none !important;}
-  .topbar{position:static !important;}
-  .cr,.hs,.hc,.data-note,.cover{page-break-inside:avoid;break-inside:avoid;}
-  .cr,.hc,.data-note{border:1px solid #888 !important;background:#fff !important;}
-  .cp{filter:grayscale(1);}
-  a{color:#000 !important;text-decoration:none !important;}
-  .pv,.pv.stale,.muted{color:#333 !important;}
-  .wrap{max-width:none !important;padding:0 8mm !important;}
-  footer{border-top:1px solid #888 !important;color:#000 !important;}
-}
-
-/* 响应式微调 */
-@media(max-width:520px){.cover-meta{gap:8px;}.meta-pill{font-size:.78rem;padding:7px 11px;}}
-</style>
+</script>
+<style>/*__INK_FONTS__*/{{ ink_css|safe }}{{ leaflet_css|safe }}{% include "brochure.css" %}</style>
 </head>
-<body class="antialiased">
-
-<div class="topbar">
-  <div class="brand"><span class="dot"></span> TripGenius<span style="color:var(--muted);font-weight:500;"> · 行程手册</span></div>
-  <div class="topbar-actions">
-    <div class="export-group no-print" id="exportGroup">
-      <span class="export-label">导出</span>
-      {% if export_base %}
-      <a class="theme-btn" href="{{ export_base|urlencode }}.ics" download title="导入 Google / Apple 日历">日历(.ics)</a>
-      <a class="theme-btn" href="{{ export_base|urlencode }}.gpx" download title="导入奥维 / 两步路等">GPX</a>
-      <a class="theme-btn" href="{{ export_base|urlencode }}.kml" download title="导入 Google My Maps 等">KML</a>
-      {% endif %}
-      <button class="theme-btn" type="button" onclick="window.print()">打印 / 存为 PDF</button>
-    </div>
-    <button class="theme-btn no-print" onclick="toggleT()" id="themeBtn">
-      <svg id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      <span id="themeTxt">深色</span>
-    </button>
-  </div>
-</div>
-
+<body>
+{% set ns = namespace(i=0) %}
 <div class="wrap">
 
-  <!-- 封面 -->
-  <header class="cover">
-    <span class="cover-eyebrow">✈️ AI 定制行程</span>
-    <h1>{% if '+' in city %}{{ city.replace('+', ' + ') }}{% else %}{{ city }}{% endif %}</h1>
-    <div class="trip-label">{{ trip_label }}</div>
-    <div class="cover-meta">
-      <span class="meta-pill"><span class="ic">📅</span><b>{{ date_range_str or '出行日期' }}</b></span>
-      <span class="meta-pill"><span class="ic">🏠</span><b>{{ accommodation or '市中心' }}</b></span>
-      {% if cover_extra_html %}<span class="meta-pill"><span class="ic">🧭</span>{{ cover_extra_html|safe }}</span>{% endif %}
-      {% if research_source == 'default_pois' %}<span class="src-badge">⚠ 景点数据来源：内置推荐库（未连接小红书）</span>{% endif %}
-      {% if validation_removed %}<span class="src-badge">⚠ 已移除 {{ validation_removed }} 项未经验证的地点</span>{% endif %}
+  <header class="topbar no-print">
+    <span class="brand"><span class="seal">行<br>旅</span>行旅手记</span>
+    <div class="tools sans">
+      <button type="button" class="tbtn" onclick="toggleT()" aria-label="切换浅色 / 深色"><span data-m="light" class="on">浅色</span> · <span data-m="dark">深色</span></button>
+      <button type="button" class="tbtn" onclick="window.print()">打印</button>
+      {% if export_base %}
+      <details class="exp">
+        <summary>导出</summary>
+        <div class="exp-panel">
+          <a href="{{ export_base|urlencode }}.ics" download title="导入 Google / Apple 日历">日历</a>
+          <a href="{{ export_base|urlencode }}.gpx" download title="导入奥维 / 两步路等">GPX</a>
+          <a href="{{ export_base|urlencode }}.kml" download title="导入 Google My Maps 等">KML</a>
+        </div>
+      </details>
+      {% endif %}
     </div>
   </header>
 
-  <main class="flex-col" style="display:flex;flex-direction:column;gap:8px;">
-
-    {{ day_html|safe }}
-
-    <!-- 地图（核心交互） -->
-    <section>
-      <div class="section-title"><span class="bar"></span>行程地图<span class="sub">逐日路线 · 酒店联动</span></div>
-      <div class="map-controls">
-        <button class="mt active" data-day="all" onclick="switchMapDay('all')">全程路线</button>
-        {% for day_map_label in day_map_labels %}
-        <button class="mt" data-day="{{ day_map_label.day }}" onclick="switchMapDay({{ day_map_label.day }})">第 {{ day_map_label.day }} 天</button>
-        {% endfor %}
-        <button class="mt" data-day="hotel" onclick="switchMapDay('hotel')">酒店</button>
-      </div>
-      <div id="map" class="map-container"></div>
-      <div id="mapFallback" class="map-fallback" style="display:none;">地图组件加载失败（可能处于离线环境）。行程与酒店信息不受影响。</div>
-    </section>
-
-    {{ transport_html|safe }}
-
-    {{ hotel_html|safe }}
-
-    {{ tickets_html|safe }}
-
-    {{ weather_html|safe }}
-
-    {{ budget_html|safe }}
-
-    {{ tips_html|safe }}
-
-    {{ food_highlights_html|safe }}
-
-  </main>
-
-  <section class="data-note" id="data-note">
-    <h2>📋 数据说明</h2>
-    <ul>
-      {% for item in data_notes %}<li>{{ item }}</li>
-      {% endfor %}
-    </ul>
-  </section>
-
-  <footer>
-    Curated by TripGenius · 地理数据 © 高德地图 · 生成于 {{ generated_ts }}
-  </footer>
+{% include "partials/cover.html" %}
+{% include "partials/notice.html" %}
+{% include "partials/days.html" %}
+{% include "partials/map.html" %}
+{% include "partials/hotels.html" %}
+{% include "partials/tickets.html" %}
+{% include "partials/budget.html" %}
+{% include "partials/weather.html" %}
+{% include "partials/transport.html" %}
+{% include "partials/food.html" %}
+{% include "partials/tips.html" %}
+{% include "partials/footer.html" %}
 
 </div>
-
-<script>
-/* ===== 主题切换（持久化） ===== */
-function applyTheme(isDark){
-  var h=document.documentElement;
-  if(isDark){h.classList.add('dark');h.classList.remove('light');document.getElementById('themeTxt').textContent='浅色';}
-  else{h.classList.remove('dark');h.classList.add('light');document.getElementById('themeTxt').textContent='深色';}
-  if(window.__mapReady) renderMap(currentDay);
-}
-function toggleT(){applyTheme(!document.documentElement.classList.contains('dark'));try{localStorage.setItem('tg-theme',document.documentElement.classList.contains('dark')?'dark':'light');}catch(e){}}
-(function(){
-  var saved=null;try{saved=localStorage.getItem('tg-theme');}catch(e){}
-  var sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
-  applyTheme(saved? saved==='dark' : sysDark);
-})();
-
-/* ===== 将内联背景图转换为懒加载 img ===== */
-document.addEventListener("DOMContentLoaded",function(){
-  document.querySelectorAll('.cp').forEach(function(el){
-    var s=el.getAttribute('style')||'';
-    var m=s.match(/url\(['"]?(.*?)['"]?\)/);
-    if(m&&m[1]){var img=document.createElement('img');img.src=m[1];img.loading='lazy';img.alt='';el.appendChild(img);}
-    el.removeAttribute('style');
-  });
-  document.querySelectorAll('.hpic').forEach(function(el){el.loading='lazy';});
-});
-
-/* ===== 地图（Leaflet） ===== */
-var map=null,allItems={{ map_items_json | safe }},allHotels={{ all_hotels_json | safe }},markers=[],polylines=[],currentDay='all';
-var selectedHotels={};
-allHotels.forEach(function(h){if(selectedHotels[h.day]===undefined)selectedHotels[h.day]=0;});
-
-function dayColor(day){
-  var pal=['#0E9F8E','#E08A3C','#3B82C4','#A855A0','#CA8A04','#0EA5A0','#DB5461'];
-  return pal[(day-1)%pal.length];
-}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function renderMap(day){
-  if(!map)return;
-  markers.forEach(function(m){map.removeLayer(m);});polylines.forEach(function(p){map.removeLayer(p);});
-  markers=[];polylines=[];
-  var items;
-  if(day==='all')items=allItems.filter(function(i){return i.type==='hotel'?i.hIdx===selectedHotels[i.day]:true;});
-  else if(day==='hotel')items=allItems.filter(function(i){return i.type==='hotel'&&i.hIdx===selectedHotels[i.day];});
-  else items=allItems.filter(function(i){return i.type==='hotel'?(i.day===day&&i.hIdx===selectedHotels[i.day]):i.day===day;});
-  var coords=[];
-  items.forEach(function(item){
-    if(!item.loc||item.loc.length<2)return;
-    var isHotel=item.type==='hotel';
-    var color=isHotel?'#E08A3C':(item.unresolved?'#C2680E':dayColor(item.day||1));
-    var label=isHotel?'H':(item.unresolved?'?':(item.type==='food'?'F':(item.day||'')));
-    var dash=item.unresolved?'border:2px dashed #fff;':'border:2px solid #fff;';
-    var icon=L.divIcon({html:'<div style="width:30px;height:30px;border-radius:10px;background:'+color+';color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;'+dash+'box-shadow:0 4px 12px rgba(0,0,0,.35);">'+label+'</div>',className:'',iconSize:[30,30],iconAnchor:[15,15]});
-    var m=L.marker([item.loc[1],item.loc[0]],{icon:icon}).addTo(map);
-    m.bindPopup('<div style="font-family:Inter;font-weight:800;font-size:14px;color:#15233b;">'+esc(item.name)+'</div>'+(item.unresolved?'<div style="color:#C2680E;font-size:12px;font-weight:700;">📍 位置待核实</div>':''));
-    markers.push(m);coords.push([item.loc[1],item.loc[0]]);
-  });
-  if(coords.length>=2&&day!=='hotel'){var pl=L.polyline(coords,{color:'#0E9F8E',weight:4,opacity:.85,dashArray:'1,8'}).addTo(map);polylines.push(pl);}
-  if(coords.length>=2)map.fitBounds(L.latLngBounds(coords),{padding:[40,40]});
-  else if(coords.length===1)map.setView(coords[0],14);
-}
-function switchMapDay(day){
-  currentDay=day;
-  document.querySelectorAll('.mt').forEach(function(b){b.classList.remove('active');});
-  var btn=document.querySelector('.mt[data-day="'+day+'"]');if(btn)btn.classList.add('active');
-  renderMap(day);
-}
-function selectHotel(day,idx){
-  selectedHotels[day]=idx;
-  document.querySelectorAll('.hc[data-day="'+day+'"]').forEach(function(card){
-    var ci=parseInt(card.getAttribute('data-idx'));
-    var check=card.querySelector('.hc-check');
-    if(ci===idx){card.classList.add('selected');if(check)check.textContent='✓';}
-    else{card.classList.remove('selected');if(check)check.textContent='';}
-  });
-  if(currentDay==='hotel'||currentDay===day||currentDay==='all')renderMap(currentDay);
-}
-function initMap(){
-  if(typeof L==='undefined'){document.getElementById('map').style.display='none';document.getElementById('mapFallback').style.display='block';return;}
-  var dark=document.documentElement.classList.contains('dark');
-  var tile=dark
-    ?'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    :'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-  map=L.map('map',{zoomControl:true,attributionControl:false});
-  L.tileLayer(tile,{maxZoom:18,subdomains:'abcd'}).addTo(map);
-  window.__mapReady=true;
-  setTimeout(function(){renderMap('all');},200);
-}
-initMap();
-</script>
+<script>{{ leaflet_js|safe }}</script>
+<script>{% include "brochure.js" %}</script>
 </body>
 </html>

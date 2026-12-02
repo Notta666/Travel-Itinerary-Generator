@@ -1,4 +1,4 @@
-# 🗺️ Travel-Itinerary-Generator
+# 🗺️ Travel-Itinerary-Generator（行旅手记）
 
 > AI 驱动的智能旅行攻略生成器 — 输入目的地，自动产出图文并茂的交互式旅游手册
 
@@ -144,7 +144,7 @@ docker compose down           # 停止
 
 ```bash
 python -m pip install -r requirements-dev.txt
-python -m pytest tests/ -q   # 205 项测试，覆盖 Goal 解析/预算/地理编码/手册模板/导出/网页安全等
+python -m pytest tests/ -q   # 242 项测试，覆盖 Goal 解析/预算/地理编码/手册模板/导出/网页安全等
 ```
 
 测试全程离线：不访问外网（本机代理也绕不过），不调用 opencli / flyai，不读 `.env` 里的真 Key，所有写入进临时目录；跑完若项目里的 `data/` 或 `outputs/` 有变化，整次测试判失败。需要真实联网的手动集成测试可设 `TR_TESTS_ALLOW_NETWORK=1`。
@@ -225,6 +225,18 @@ Travel-Itinerary-Generator/
 | 天气 | 高德天气 API | 🥈 |
 | 图片 | 本地→高德→Wikimedia→360/百度/Bing（可关）→Pixabay/Unsplash | 🥉 降级检索 |
 | 路线规划 | DeepSeek API | 决策引擎 |
+
+---
+
+## 🖋️ 水墨留白设计（行旅手记）
+
+网页端与图文手册统一为「水墨留白」风格，品牌名「行旅手记」：宣纸底色、朱砂点缀、衬线字体、直角淡彩照片。
+
+- **字体**：内嵌思源宋体（Noto Serif SC）预子集 `InkSerif-Regular/Black.woff2`（SIL OFL 1.1，许可见 `utils/design/static/fonts/OFL.txt`），手册生成时按实际用字再子集后以 base64 内嵌。
+- **地图**：随包内置 Leaflet 1.9.4，瓦片使用高德地图。
+- **单文件**：手册是一个自包含 HTML，可直接发给他人打开。离线时文字、字体、地图标记与路线仍可见；照片和地图瓦片需要联网，照片加载失败会自动换成文字卡。
+- **重建字体**：`python scripts/build_ink_fonts.py [--src 思源宋体可变字体.ttf]`（默认读取 `C:/Windows/Fonts/NotoSerifSC-VF.ttf`；依赖 `fonttools`、`brotli`）。模板或 `view.py` 里新增中文后建议重跑。
+- **离线样张**：`python scripts/render_ink_samples.py` 在 `outputs/ink-samples/` 生成 `single.html`（单城 2 日）、`multi.html`（多城 3 日）、`empty.html`（无照片/天气/酒店/价格）三份样张，不访问网络。该脚本（以及正常生成手册）需要先 `pip install -r requirements.txt`（`fonttools`、`brotli`、`jinja2`）；缺少 fonttools 时手册会静默回退系统字体，样张脚本会检测每份样张是否含 `@font-face`，缺失则向 stderr 报警并以退出码 1 结束。
 
 ---
 
