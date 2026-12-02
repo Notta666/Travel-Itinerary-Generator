@@ -27,3 +27,17 @@ def test_failed_result_page_ink_and_escaped():
         r = asyncio.run(wm.get_result("x"))
     body = r.body.decode()
     assert r.status_code == 400 and "生成失败" in body and "#FBFAF7" in body and "&lt;b&gt;" in body
+
+
+def test_index_ink_and_features_kept():
+    html = TestClient(wm.app).get("/").text
+    for s in ["行旅手记", "想去哪里？", "落笔生成", "/design/ink.css", "InkSerif-Regular.woff2",
+              'id="goal"', 'id="days"', 'id="people"', 'id="budget"', 'id="startCity"', 'id="hmin"', 'id="hmax"',
+              'id="xhsHint"', 'id="brochureFrame"', 'id="cancelBtn"', "tg-theme", "<details"]:
+        assert s in html, s
+    for step in ["research", "enrich", "distance", "flyai", "tips"]:
+        assert f'data-step="{step}"' in html
+    for key, label in [("init", "解析"), ("transport_decision", "交通"), ("deliver", "成册")]:
+        assert key in html and label in html
+    assert "TripGenius" not in html and "fonts.googleapis" not in html
+    assert 'sandbox="allow-scripts allow-popups allow-forms"' in html
