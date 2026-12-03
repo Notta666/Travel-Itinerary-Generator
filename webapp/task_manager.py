@@ -24,6 +24,16 @@ class CancelledError(Exception):
 _task_start_times = {}
 _last_pct = {}
 
+def resolve_people(ui_people, parsed_prefs):
+    """人数：表单显式输入优先；否则取目标文本解析值（正整数）；否则默认 2。"""
+    if ui_people is not None:
+        return ui_people
+    parsed = (parsed_prefs or {}).get("people_count")
+    if isinstance(parsed, int) and not isinstance(parsed, bool) and parsed > 0:
+        return parsed
+    return 2
+
+
 def _cleanup_stale_tasks():
     import time
     now = time.time()
@@ -145,7 +155,7 @@ def _run_pipeline_task(task_id, goal_text, enabled_steps=None, people=None, budg
         final_days = int(days) if days is not None and str(days).isdigit() and int(days) > 0 else parsed_days
 
         # Override with Web UI user inputs
-        ui_people = people if people is not None else 2
+        ui_people = resolve_people(people, prefs)
 
         if budget is not None:
             ui_budget_str = f"共{budget}元"

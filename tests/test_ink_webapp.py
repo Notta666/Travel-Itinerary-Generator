@@ -63,3 +63,20 @@ def test_result_route_ignores_theme_query():
         for q in ("", "?theme=dark", "?theme=light", "?theme=<script>"):
             r = c.get(f"/result/{tid}{q}")
             assert r.status_code == 200 and r.text == "<html>ok</html>", q
+
+
+def test_index_people_input_has_no_default():
+    import re
+    html = TestClient(wm.app).get("/").text
+    tag = re.search(r'<input id="people"[^>]*>', html).group(0)
+    assert 'value="2"' not in tag
+    assert 'placeholder="由 AI 判断"' in tag
+
+
+def test_resolve_people():
+    from webapp.task_manager import resolve_people
+    assert resolve_people(None, {"people_count": 3}) == 3
+    assert resolve_people(4, {"people_count": 3}) == 4
+    assert resolve_people(None, {}) == 2
+    assert resolve_people(None, {"people_count": "x"}) == 2
+    assert resolve_people(None, {"people_count": 0}) == 2
