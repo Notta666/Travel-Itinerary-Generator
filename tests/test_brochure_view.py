@@ -182,3 +182,19 @@ def test_weather_success_without_forecast_is_missing():
     assert w["missing_note"] == "天气数据暂缺" and w["days"] == []
     w = v.build_weather({"success": True, "forecast": [], "note": "暂无预报"})
     assert w["missing_note"] == "暂无预报"
+
+
+def test_period_words_sort_specific_before_single_char():
+    from utils.exporters import sort_minute
+    labels = ["夜间小吃/甜品", "下午", "晚餐", "早餐", "傍晚", "午餐", "上午"]
+    assert sorted(labels, key=sort_minute) == ["早餐", "上午", "午餐", "下午", "傍晚", "晚餐", "夜间小吃/甜品"]
+
+
+def test_build_days_interleaves_period_words():
+    day = {"day": 1,
+           "pois": [{"name": "P下午", "time_slot": "下午"}, {"name": "P傍晚", "time_slot": "傍晚"},
+                    {"name": "P上午", "time_slot": "上午"}],
+           "foods": [{"name": "F晚餐", "time_slot": "晚餐"}, {"name": "F早餐", "time_slot": "早餐"},
+                     {"name": "F午餐", "time_slot": "午餐"}]}
+    days, _ = v.build_days([day], {}, None)
+    assert [i["name"] for i in days[0]["items"]] == ["F早餐", "P上午", "F午餐", "P下午", "P傍晚", "F晚餐"]

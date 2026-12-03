@@ -158,3 +158,30 @@ class TestB5AmapApiErrorHandling(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestResearchSourceReflectsActualResearch(unittest.TestCase):
+    """step_2_research 按实际调研结果回写 preferences.research_source"""
+
+    def _run(self, notes, prefs):
+        from pipeline.steps.research import step_2_research
+        xhs = MagicMock()
+        xhs.search.return_value = notes
+        xhs.read_note_content.return_value = None
+        context = {"city": "上海", "multi_cities": ["上海"]}
+        if prefs is not None:
+            context["preferences"] = prefs
+        with patch("pipeline.steps.research.time.sleep"):
+            return step_2_research(context, xhs=xhs)
+
+    def test_real_notes_set_xiaohongshu(self):
+        ctx = self._run([{"title": "外滩攻略", "url": "https://x/1"}], {"research_source": "default_pois"})
+        self.assertEqual(ctx["preferences"]["research_source"], "xiaohongshu")
+
+    def test_real_notes_create_preferences_if_missing(self):
+        ctx = self._run([{"title": "外滩攻略", "url": "https://x/1"}], None)
+        self.assertEqual(ctx["preferences"]["research_source"], "xiaohongshu")
+
+    def test_no_notes_set_default_pois(self):
+        ctx = self._run([], {"research_source": "xiaohongshu"})
+        self.assertEqual(ctx["preferences"]["research_source"], "default_pois")

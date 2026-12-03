@@ -217,6 +217,12 @@ def step_2_research(context, xhs=None, progress_callback=None):
     context.setdefault("sight_city_map", {})
     context.setdefault("food_city_map", {})
 
+    # 标签以实际调研结果为准：XiaoHongShu.search 已禁用 LLM 仿真兜底，返回的笔记均来自真实 OpenCLI
+    prefs = context.get("preferences")
+    if not isinstance(prefs, dict):
+        prefs = context["preferences"] = {}
+    prefs["research_source"] = "xiaohongshu" if all_notes else "default_pois"
+
     context["research_notes"] = all_notes
     context["note_contents"] = note_contents
     context["xhs_pois"] = xhs_pois

@@ -132,7 +132,7 @@ def test_gpx_parse_points_and_skip_unlocated():
     rtes = root.findall("g:rte", GPX_NS)
     assert len(rtes) == 2
     day1 = [p.find("g:name", GPX_NS).text for p in rtes[0].findall("g:rtept", GPX_NS)]
-    assert day1 == ["外滩", "豫园", "南翔小笼馆"]  # 无坐标的「神秘<地点>&Co」被跳过；按时间排序
+    assert day1 == ["外滩", "南翔小笼馆", "豫园"]  # 无坐标的「神秘<地点>&Co」被跳过；按时间排序（12:00 午餐 < 下午）
     pt = rtes[0].find("g:rtept", GPX_NS)
     assert float(pt.get("lat")) == pytest.approx(31.24) and float(pt.get("lon")) == pytest.approx(121.49)
     assert len(rtes[1].findall("g:rtept", GPX_NS)) == 2
