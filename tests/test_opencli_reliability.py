@@ -6,7 +6,9 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from utils import research
-from utils.research import XiaoHongShu, _parse_opencli_error, probe_opencli
+from utils.research import (
+    XiaoHongShu, _parse_opencli_error, _parse_daemon_status, _ensure_default_profile, probe_opencli,
+)
 
 NOISE = "Update available: 1.8.5 -> 1.9.0\nRun: npm i -g @jackwener/opencli\n"
 
@@ -39,6 +41,30 @@ LOGIN_MSG_ENVELOPE = (
 )
 
 OTHER_ENVELOPE = "ok: false\nerror:\n  code: PARSE\n  message: bad output\n"
+
+
+JSON_ERR = (
+    '{"ok":false,"error":{"code":"BROWSER_CONNECT","message":"Browser profile \\"bogus\\" is not connected",'
+    '"exitCode":69,"hint":"Open the matching Chrome profile"}}'
+)
+JSON_DAEMON_OK = (
+    '{"ok":true,"data":{"ok":true,"pid":86992,"uptime":16.09,"daemonVersion":"2.0.3","extensionConnected":true,'
+    '"extensionVersion":"1.0.27","profiles":[{"contextId":"dyrkee3f","extensionConnected":true}],"running":true,"stale":false}}'
+)
+JSON_DAEMON_NOEXT = (
+    '{"ok":true,"data":{"ok":true,"pid":86992,"daemonVersion":"2.0.3","extensionConnected":false,'
+    '"profiles":[],"running":true,"stale":false}}'
+)
+JSON_DAEMON_STOPPED = '{"ok":true,"data":{"running":false}}'
+JSON_PROFILES_DEFAULT = (
+    '{"ok":true,"data":{"daemonRunning":true,"daemonStale":false,"profiles":'
+    '[{"contextId":"dyrkee3f","default":true,"connected":true,"extensionVersion":"1.0.27"}]}}'
+)
+JSON_PROFILES_NONDEFAULT = (
+    '{"ok":true,"data":{"daemonRunning":true,"daemonStale":false,"profiles":['
+    '{"contextId":"old1","default":true,"connected":false},'
+    '{"contextId":"dyrkee3f","default":false,"connected":true}]}}'
+)
 
 
 def _cp(rc=0, stdout="", stderr=""):
@@ -77,6 +103,73 @@ class TestParseOpencliError(unittest.TestCase):
         self.assertEqual(_parse_opencli_error(NOISE), ("", ""))
         self.assertEqual(_parse_opencli_error(""), ("", ""))
         self.assertEqual(_parse_opencli_error(None), ("", ""))
+
+
+class TestJsonEnvelopes(unittest.TestCase):
+    EXPECT = ("BROWSER_CONNECT", 'Browser profile "bogus" is not connected')
+
+    def test_error_json_alone(self):
+        self.assertEqual(_parse_opencli_error(JSON_ERR), self.EXPECT)
+
+    def test_error_json_with_stderr_prefix(self):
+        self.assertEqual(_parse_opencli_error("some stderr noise\n" + "\n" + JSON_ERR), self.EXPECT)
+
+    def test_daemon_status_json(self):
+        self.assertEqual(_parse_daemon_status(JSON_DAEMON_OK), (True, True))
+        self.assertEqual(_parse_daemon_status(JSON_DAEMON_NOEXT), (True, False))
+        self.assertEqual(_parse_daemon_status(JSON_DAEMON_STOPPED), (False, False))
+
+    def test_daemon_status_text_1x(self):
+        self.assertEqual(_parse_daemon_status("Daemon: running (PID 40032)\nExtension: connected (v1.0.27)"), (True, True))
+        self.assertEqual(_parse_daemon_status("Daemon: running (PID 1)\nExtension: not connected"), (True, False))
+        self.assertEqual(_parse_daemon_status("Daemon: not running"), (False, False))
+        self.assertEqual(_parse_daemon_status(""), (None, False))
+
+    def test_probe_json_connected(self):
+        calls = []
+        runner = _status_dispatch([JSON_DAEMON_OK], calls)
+        with patch("utils.research._find_opencli", return_value="opencli"),              patch("utils.research.subprocess.run", side_effect=runner),              patch("utils.research.time.sleep"):
+            ok, msg, det = probe_opencli(wait_s=15)
+        self.assertTrue(ok)
+        self.assertEqual(det["code"], "OK")
+        self.assertNotIn(["daemon", "restart"], calls)
+
+    def test_probe_json_stopped_then_connected(self):
+        calls = []
+        runner = _status_dispatch([JSON_DAEMON_STOPPED, JSON_DAEMON_OK], calls)
+        with patch("utils.research._find_opencli", return_value="opencli"),              patch("utils.research.subprocess.run", side_effect=runner),              patch("utils.research.time.sleep"):
+            ok, msg, det = probe_opencli(wait_s=15)
+        self.assertTrue(ok)
+        self.assertEqual(det["code"], "OK")
+        self.assertIn(["daemon", "restart"], calls)
+
+    def _profile_runner(self, listing, calls):
+        def fake_run(args, *a, **k):
+            calls.append(list(args[1:]))
+            if args[1:3] == ["profile", "list"]:
+                return _cp(0, listing)
+            return _cp(0, "")
+        return fake_run
+
+    def test_ensure_default_profile_json_default_ok(self):
+        calls = []
+        with patch("utils.research._find_opencli", return_value="opencli"),              patch("utils.research.subprocess.run", side_effect=self._profile_runner(JSON_PROFILES_DEFAULT, calls)):
+            self.assertEqual(_ensure_default_profile(), (False, "default ok (dyrkee3f)"))
+        self.assertFalse(any(c[:2] == ["profile", "use"] for c in calls))
+
+    def test_ensure_default_profile_json_switches(self):
+        calls = []
+        with patch("utils.research._find_opencli", return_value="opencli"),              patch("utils.research.subprocess.run", side_effect=self._profile_runner(JSON_PROFILES_NONDEFAULT, calls)):
+            fixed, detail = _ensure_default_profile()
+        self.assertTrue(fixed)
+        self.assertIn(["profile", "use", "dyrkee3f"], calls)
+
+    def test_run_opencli_exit69_json_on_stdout_trips(self):
+        with patch("utils.research._OPENCLI", "opencli"):
+            xhs = XiaoHongShu(probe=False)
+        with patch("utils.research._OPENCLI", "opencli"),              patch("utils.research.subprocess.run", return_value=_cp(69, JSON_ERR, "")):
+            self.assertIsNone(xhs._run_opencli(["xiaohongshu", "search", "x"], 60))
+        self.assertFalse(xhs.connected)
 
 
 class TestProbe(unittest.TestCase):

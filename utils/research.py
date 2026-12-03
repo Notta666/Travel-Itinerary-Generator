@@ -79,12 +79,25 @@ def _ensure_default_profile():
         out = (r.stdout or "") + (r.stderr or "")
         # 找到已连接 profile（含 default 标记）
         connected = []
-        for line in out.splitlines():
-            line = line.strip()
-            if "— connected" in line or "- connected" in line:
-                name = line.split()[0].strip()
-                is_default = "default" in line
-                connected.append((name, is_default))
+        json_profiles = None
+        for obj in _iter_json_objects(out):
+            data = obj.get("data")
+            if isinstance(data, dict) and isinstance(data.get("profiles"), list):
+                json_profiles = data["profiles"]
+                break
+        if json_profiles is not None:
+            for p in json_profiles:
+                if isinstance(p, dict) and p.get("connected"):
+                    name = str(p.get("contextId") or p.get("name") or "").strip()
+                    if name:
+                        connected.append((name, bool(p.get("default"))))
+        else:
+            for line in out.splitlines():
+                line = line.strip()
+                if "— connected" in line or "- connected" in line:
+                    name = line.split()[0].strip()
+                    is_default = "default" in line
+                    connected.append((name, is_default))
         if not connected:
             return False, "no connected profile"
         # 默认已指向已连接 profile → 无需修复
@@ -113,10 +126,55 @@ def _opencli_env():
     return env
 
 
+def _iter_json_objects(text):
+    """依次产出 text 中可解析的 JSON 对象（dict）：先整段，再逐行（以 { 开头的行）。"""
+    if not text:
+        return
+    candidates = [text.strip()]
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("{"):
+            candidates.append(line)
+    for cand in candidates:
+        try:
+            obj = json.loads(cand)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(obj, dict):
+            yield obj
+
+
+def _parse_daemon_status(out):
+    """解析 `opencli daemon status` 输出（1.x 文本 / 2.x JSON 信封）。
+    返回 (running: bool | None, extension_connected: bool)。"""
+    for obj in _iter_json_objects(out):
+        data = obj.get("data")
+        if isinstance(data, dict):
+            if "running" in data:
+                running = bool(data["running"])
+            elif "pid" in data:
+                running = True
+            else:
+                running = None
+            return running, bool(data.get("extensionConnected"))
+    out = out or ""
+    if "Daemon: not running" in out or "Daemon: stopped" in out:
+        running = False
+    elif "Daemon: running" in out:
+        running = True
+    else:
+        running = None
+    return running, "Extension: connected" in out
+
+
 def _parse_opencli_error(text):
-    """从 opencli 的 stderr/stdout 中解析 YAML 错误信封，返回 (code, message)；无则 ("", "")。"""
+    """从 opencli 的 stderr/stdout 中解析错误信封（2.x JSON / 1.x YAML），返回 (code, message)；无则 ("", "")。"""
     if not text:
         return "", ""
+    for obj in _iter_json_objects(text):
+        err = obj.get("error")
+        if isinstance(err, dict):
+            return str(err.get("code") or ""), str(err.get("message") or "")
     if not re.search(r"^\s*error:\s*$", text, re.MULTILINE):
         return "", ""
     code_m = re.search(r"^\s+code:\s*(.+?)\s*$", text, re.MULTILINE)
@@ -156,15 +214,16 @@ def probe_opencli(wait_s=15):
 
     try:
         out = _status()
-        if "Daemon: not running" in out or "Daemon: stopped" in out:
+        running, connected = _parse_daemon_status(out)
+        if running is False:
             print("  🔧 OpenCLI 后台服务未运行，正在自动启动...")
             try:
                 _run(["daemon", "restart"], 15)
             except subprocess.TimeoutExpired:
                 pass
             out = _status()
+            _, connected = _parse_daemon_status(out)
 
-        connected = "Extension: connected" in out
         deadline = time.monotonic() + max(wait_s, 0)
         tries = 0
         max_tries = max(int(wait_s), 1)
@@ -172,7 +231,7 @@ def probe_opencli(wait_s=15):
             time.sleep(1)
             tries += 1
             out = _status()
-            connected = "Extension: connected" in out
+            _, connected = _parse_daemon_status(out)
 
         # 默认 profile 自愈：避免默认 profile 指向已断开连接
         fixed, detail = _ensure_default_profile()
