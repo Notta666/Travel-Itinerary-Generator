@@ -20,6 +20,19 @@ def step_2_research(context, xhs=None, progress_callback=None):
     logger.info(f"\n{'='*50}")
     logger.info(f"Step 2/9: 小红书调研 🔍（景点+美食双通道）")
     logger.info(f"{'='*50}")
+    def _unavailable_msg():
+        reason = getattr(xhs, "unavailable_reason", "") or "OpenCLI 未连接"
+        return f"小红书不可用（{reason}），改用内置推荐库"
+
+    _notified = []
+
+    def _notify_unavailable():
+        if _notified:
+            return
+        _notified.append(1)
+        logger.warning(f"  ⚠️ {_unavailable_msg()}")
+        _report("research", f"⚠️ {_unavailable_msg()}", 20)
+
     cities_to_search = context.get("multi_cities", [])
     if not cities_to_search:
         cities_to_search = [context["city"]]
@@ -42,9 +55,16 @@ def step_2_research(context, xhs=None, progress_callback=None):
         for poi in manual_pois:
             queries.append((f"{city_name}{poi}附近美食推荐", "美食"))
 
+    # 小红书不可用（OpenCLI 未连接/未登录等）：直接跳过全部 OpenCLI 工作，避免逐个等待超时
+    if not xhs.connected:
+        _notify_unavailable()
+        queries = []
+
     # P2-21: ThreadPoolExecutor 并发搜索（控制并发度为 3，保留微小节流防风控）
     def _exec_search(q_item):
         query, label = q_item
+        if not xhs.connected:  # 熔断后的剩余查询直接跳过
+            return label, []
         logger.info(f"  📕 搜索{label}: {query}")
         try:
             time.sleep(0.3)  # 轻量节流
@@ -63,6 +83,9 @@ def step_2_research(context, xhs=None, progress_callback=None):
                 food_notes.extend(nts)
             else:
                 sight_notes.extend(nts)
+
+    if not xhs.connected:
+        _notify_unavailable()
 
     # 去重并交替混合，确保精读时美食与景点数量均衡
     def _filter_unique(notes):

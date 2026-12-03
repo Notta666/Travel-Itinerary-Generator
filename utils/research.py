@@ -18,6 +18,8 @@ import time
 import shutil
 import base64
 import tempfile
+import threading
+import urllib.parse
 import urllib.request
 
 
@@ -71,7 +73,8 @@ def _ensure_default_profile():
     try:
         r = subprocess.run(
             [opencli_path, "profile", "list"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
+            env=_opencli_env()
         )
         out = (r.stdout or "") + (r.stderr or "")
         # 找到已连接 profile（含 default 标记）
@@ -92,49 +95,107 @@ def _ensure_default_profile():
         target = connected[0][0]
         subprocess.run(
             [opencli_path, "profile", "use", target],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
+            env=_opencli_env()
         )
         return True, f"auto-switched default to {target}"
     except Exception as e:
         return False, f"profile check error: {e}"
 
 
-def check_opencli_status():
+_CONNECT_TIMEOUT_DEFAULT = "15"
+
+
+def _opencli_env():
+    """opencli 子进程环境：把浏览器连接等待从默认 45s 缩到 15s（用户已设置则尊重）。"""
+    env = os.environ.copy()
+    env.setdefault("OPENCLI_BROWSER_CONNECT_TIMEOUT", _CONNECT_TIMEOUT_DEFAULT)
+    return env
+
+
+def _parse_opencli_error(text):
+    """从 opencli 的 stderr/stdout 中解析 YAML 错误信封，返回 (code, message)；无则 ("", "")。"""
+    if not text:
+        return "", ""
+    if not re.search(r"^\s*error:\s*$", text, re.MULTILINE):
+        return "", ""
+    code_m = re.search(r"^\s+code:\s*(.+?)\s*$", text, re.MULTILINE)
+    msg_m = re.search(r"^\s+message:\s*(.+?)\s*$", text, re.MULTILINE)
+    code = code_m.group(1).strip().strip("'\"") if code_m else ""
+    msg = msg_m.group(1).strip().strip("'") if msg_m else ""
+    if len(msg) >= 2 and msg.startswith('"') and msg.endswith('"'):
+        msg = msg[1:-1]
+    return code, msg
+
+
+_NOT_CONNECTED_MSG = "OpenCLI Chrome 插件未连接！请先打开 Chrome 浏览器，并确保 OpenCLI 扩展程序已启用且处于已连接状态（可打开小红书网页后重试）。"
+
+
+def probe_opencli(wait_s=15):
     """
-    检查 OpenCLI 是否安装，以及 Chrome 扩展是否连接、小红书账号是否已登录。
-    返回: (ok: bool, message: str, details: dict)
+    探测 OpenCLI 是否可用：已安装 → daemon 运行（未运行则自动重启）→ Chrome 扩展已连接。
+    返回: (ok: bool, message: str, details: dict)，details["code"] 为
+    OK / NOT_INSTALLED / BROWSER_NOT_CONNECTED / TIMEOUT / EXCEPTION。
     """
     opencli_path = _find_opencli()
     if not opencli_path:
         return False, "未在系统中检测到 OpenCLI 命令。请使用 npm 命令全局安装：npm install -g @jackwener/opencli", {"code": "NOT_INSTALLED"}
 
-    # 默认 profile 自愈：避免默认 profile 指向已断开连接导致搜索失败
-    fixed, detail = _ensure_default_profile()
-    if fixed:
-        print(f"  🔧 OpenCLI 默认 profile 自愈: {detail}")
+    env = _opencli_env()
+
+    def _run(args, timeout):
+        return subprocess.run(
+            [opencli_path] + args,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=timeout, env=env,
+        )
+
+    def _status():
+        r = _run(["daemon", "status"], 8)
+        return (r.stdout or "") + (r.stderr or "")
 
     try:
-        # 通过 opencli daemon status 进行毫秒级连通性检测
-        daemon_res = subprocess.run(
-            [opencli_path, "daemon", "status"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5
-        )
-        d_out = (daemon_res.stdout or "") + (daemon_res.stderr or "")
+        out = _status()
+        if "Daemon: not running" in out or "Daemon: stopped" in out:
+            print("  🔧 OpenCLI 后台服务未运行，正在自动启动...")
+            try:
+                _run(["daemon", "restart"], 15)
+            except subprocess.TimeoutExpired:
+                pass
+            out = _status()
 
-        if "Daemon: not running" in d_out or "Daemon: stopped" in d_out:
-            return False, "OpenCLI 后台服务未运行！请在终端运行 `opencli daemon restart` 启动服务。", {"code": "DAEMON_NOT_RUNNING"}
+        connected = "Extension: connected" in out
+        deadline = time.monotonic() + max(wait_s, 0)
+        tries = 0
+        max_tries = max(int(wait_s), 1)
+        while not connected and tries < max_tries and time.monotonic() < deadline:
+            time.sleep(1)
+            tries += 1
+            out = _status()
+            connected = "Extension: connected" in out
 
-        if "Extension: not connected" in d_out or "Profiles: none" in d_out:
-            return False, "OpenCLI Chrome 插件未连接！请在 Chrome 浏览器中打开小红书网页，并确保右侧 OpenCLI 扩展程序处于已连接状态。", {"code": "BROWSER_NOT_CONNECTED"}
+        # 默认 profile 自愈：避免默认 profile 指向已断开连接
+        fixed, detail = _ensure_default_profile()
+        if fixed:
+            print(f"  🔧 OpenCLI 默认 profile 自愈: {detail}")
 
-        if "Extension: connected" in d_out or "Profiles:" in d_out:
+        if connected:
             return True, "OpenCLI 服务及 Chrome 插件连通正常！", {"code": "OK"}
-
-        return True, "OpenCLI 检查完成！", {"code": "OK"}
+        return False, _NOT_CONNECTED_MSG, {"code": "BROWSER_NOT_CONNECTED"}
     except subprocess.TimeoutExpired:
         return False, "OpenCLI 服务响应超时，请检查 OpenCLI daemon 及 Chrome 扩展程序是否处于运行状态。", {"code": "TIMEOUT"}
+    except FileNotFoundError:
+        return False, "未在系统中检测到 OpenCLI 命令。请使用 npm 命令全局安装：npm install -g @jackwener/opencli", {"code": "NOT_INSTALLED"}
     except Exception as e:
         return False, f"OpenCLI 检查发生异常: {str(e)}", {"code": "EXCEPTION"}
+
+
+def check_opencli_status():
+    """
+    检查 OpenCLI 是否安装，以及 Chrome 扩展是否连接（供网页端提示用）。
+    返回: (ok: bool, message: str, details: dict)
+    """
+    return probe_opencli()
 
 
 def _safe_jina_url(url):
@@ -151,17 +212,75 @@ def _safe_jina_url(url):
 class XiaoHongShu:
     """小红书搜索工具（OpenCLI 核心 + LLM 降级）"""
 
-    def __init__(self):
+    def __init__(self, probe=True):
         self.connected = bool(_OPENCLI)
+        self.unavailable_reason = "" if self.connected else "未找到 OpenCLI"
         self._simulated_cache = {}
+        self._breaker_lock = threading.Lock()
+        if self.connected and probe:
+            # 一次性探测（daemon 自启 + 扩展连接 + profile 自愈），失败则直接熔断，后续不再等待
+            ok, msg, det = probe_opencli()
+            if not ok:
+                self.connected = False
+                self.unavailable_reason = msg
         if self.connected:
-            # 默认 profile 自愈：避免 Chrome 重启后默认 profile 指向已断开连接
-            fixed, detail = _ensure_default_profile()
-            if fixed:
-                print(f"  🔧 OpenCLI 默认 profile 自愈: {detail}")
             print("   ✅ 小红书引擎: OpenCLI (Chrome Extension)")
         else:
-            print("   ⚠️ 小红书不可用：未找到 OpenCLI，将默认使用大模型仿真降级")
+            print(f"   ⚠️ 小红书不可用：{self.unavailable_reason}，将使用内置推荐库")
+
+    # ================================================================
+    # OpenCLI 统一调用 + 熔断
+    # ================================================================
+
+    @staticmethod
+    def _fatal_reason(returncode, code, message):
+        """判断错误是否致命（后续调用必然同样失败）；返回中文原因，非致命返回 ""。"""
+        code_u = (code or "").upper()
+        msg = message or ""
+        if code_u == "BROWSER_CONNECT" or returncode == 69:
+            return "Chrome 插件/浏览器未连接"
+        if "AUTH" in code_u or "LOGIN" in code_u or any(k in msg for k in ("登录",)):
+            return "小红书未登录"
+        if code_u in ("ACCOUNT_RISK", "CAPTCHA_REQUIRED") or any(
+                k in msg for k in ("验证码", "安全验证", "环境异常")):
+            return "小红书触发风控/验证码"
+        return ""
+
+    def _trip(self, reason, code, message):
+        with self._breaker_lock:
+            if not self.connected:
+                return
+            self.connected = False
+            self.unavailable_reason = reason
+        print(f"  ⛔ 小红书 OpenCLI 不可用，已熔断（{reason}）：{code or '-'} {message[:120]}")
+
+    def _run_opencli(self, args, timeout):
+        """统一执行 opencli 子命令；成功返回 CompletedProcess，失败/不可用返回 None。
+        致命错误（浏览器未连接、未登录、风控）会触发熔断，之后不再起进程。"""
+        if not self.connected or not _OPENCLI:
+            return None
+        label = " ".join(str(a) for a in args[:2])
+        try:
+            r = subprocess.run(
+                [_OPENCLI] + list(args),
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=timeout, env=_opencli_env(),
+            )
+        except subprocess.TimeoutExpired:
+            print(f"  ⏱️ 小红书 {label} 超时（{timeout}s）")
+            return None
+        except Exception as e:
+            print(f"  ❌ 小红书 {label} 调用异常: {e}")
+            return None
+        if r.returncode != 0:
+            code, message = _parse_opencli_error((r.stderr or "") + "\n" + (r.stdout or ""))
+            reason = self._fatal_reason(r.returncode, code, message)
+            if reason:
+                self._trip(reason, code, message)
+            else:
+                print(f"  ❌ 小红书 {label} 失败 (退出码 {r.returncode}) {code}: {message or (r.stderr or '').strip()[:120]}")
+            return None
+        return r
 
     # ================================================================
     # 搜索
@@ -187,21 +306,15 @@ class XiaoHongShu:
         query = re.sub(r'[\r\n\t;|<>&`$]', '', query).strip()
         if query.startswith("-"):
             query = "./" + query
+        r = self._run_opencli(
+            ["xiaohongshu", "search", query, "-f", "yaml", "--limit", str(limit)], 60)
+        if r is None:
+            return []
         try:
-            r = subprocess.run(
-                [_OPENCLI, "xiaohongshu", "search", query, "-f", "yaml", "--limit", str(limit)],
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60
-            )
-            if r.returncode != 0:
-                print(f"  ❌ opencli 搜索返回非零状态码 ({r.returncode}): {r.stderr.strip()[:200]}")
-                return []
             output = r.stdout.strip()
             return self._parse_yaml_results(output) if output else []
-        except subprocess.TimeoutExpired:
-            print(f"⏱️  小红书搜索超时: {query}")
-            return []
         except Exception as e:
-            print(f"❌ 小红书搜索异常: {e}")
+            print(f"❌ 小红书搜索结果解析失败: {e}")
             return []
 
     def search_food(self, city, limit=5):
@@ -225,11 +338,11 @@ class XiaoHongShu:
 
     def _get_comments_opencli(self, note_url, limit=10):
         """使用 OpenCLI 获取评论"""
+        r = self._run_opencli(
+            ["xiaohongshu", "comments", note_url, "-f", "yaml", "--limit", str(limit)], 35)
+        if r is None:
+            return []
         try:
-            r = subprocess.run(
-                [_OPENCLI, "xiaohongshu", "comments", note_url, "-f", "yaml", "--limit", str(limit)],
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20
-            )
             output = r.stdout.strip()
             if not output:
                 return []
@@ -243,7 +356,7 @@ class XiaoHongShu:
                 })
             return parsed
         except Exception as e:
-            print(f"⚠️ 获取小红书评论失败: {e}")
+            print(f"⚠️ 解析小红书评论失败: {e}")
             return []
 
     def download_note_images(self, note_url, max_images=3):
@@ -253,10 +366,8 @@ class XiaoHongShu:
             
         tmp_dir = tempfile.mkdtemp(prefix="xhs_img_")
         try:
-            subprocess.run(
-                [_OPENCLI, "xiaohongshu", "download", note_url, "-f", "yaml", "--output", tmp_dir],
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60
-            )
+            self._run_opencli(
+                ["xiaohongshu", "download", note_url, "-f", "yaml", "--output", tmp_dir], 60)
             images = []
             if os.path.exists(tmp_dir):
                 for root, _, files in os.walk(tmp_dir):
@@ -290,12 +401,9 @@ class XiaoHongShu:
 
         # 优先通过 OpenCLI 获取
         if self.connected:
+            r = self._run_opencli(["xiaohongshu", "note", safe_url, "-f", "json"], 35)
             try:
-                r = subprocess.run(
-                    [_OPENCLI, "xiaohongshu", "note", safe_url, "-f", "json"],
-                    capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20
-                )
-                if r.returncode == 0 and r.stdout.strip():
+                if r is not None and r.stdout.strip():
                     data = json.loads(r.stdout.strip())
                     content_str = ""
                     for item in data:
@@ -304,8 +412,8 @@ class XiaoHongShu:
                             break
                     if content_str:
                         return {"url": safe_url, "title": "", "content": content_str}
-            except Exception:
-                pass # 失败则降级使用 Jina
+            except Exception as e:
+                print(f"  ⚠️ 小红书笔记解析失败，改用 Jina 兜底: {e}")
 
         # Jina Reader 兜底抓取网页内容
         try:
