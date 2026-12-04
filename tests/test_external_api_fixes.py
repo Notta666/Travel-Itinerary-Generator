@@ -12,7 +12,7 @@ from unittest.mock import patch, MagicMock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from utils.flyai_api import FlyAIApiClient
-from utils.amap_api import AMapClient, AmapApiError, AmapQuotaError, _request
+from utils.amap_api import AmapApiError, AmapQuotaError, _request
 from utils.research import XiaoHongShu, _safe_jina_url
 
 

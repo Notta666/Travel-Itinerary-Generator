@@ -3,7 +3,7 @@
 ========================
 基于目的地、季节、偏好、交通方式，用LLM生成实用出行建议。
 """
-import os, json, time
+import time
 
 def _month_name():
     return time.strftime("%m月")

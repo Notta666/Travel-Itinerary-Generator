@@ -21,7 +21,7 @@ PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT not in sys.path:
     sys.path.insert(0, PROJECT)
 
-from utils.amap_api import _request, AMapClient, AmapQuotaError, AmapApiError
+from utils.amap_api import _request, AMapClient, AmapQuotaError
 from utils.llm import LLMClient
 from utils.weather import get_weather, get_weather_for_dates
 

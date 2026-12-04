@@ -1,7 +1,6 @@
 import copy
 import re
 import datetime
-from pipeline.pipeline_context import PipelineContext
 from utils.log import get_logger
 logger = get_logger("travel_pipeline")
 
@@ -83,7 +82,7 @@ def run_multi_city(pipeline_func, city, days, use_research, manual_pois, prefs, 
             
             new_item["accommodation_city"] = c
 
-            # P2-23: 多城市过渡日平滑衔接打磨（城际交通、退房与抵达时间过渡）
+            # 多城市过渡日平滑衔接打磨（城际交通、退房与抵达时间过渡）
             if idx > 0 and old_day == 1:
                 prev_city = multi_cities_list[idx - 1]
                 trans_msg = f"【城际交通过渡】从 {prev_city} 退房出发前往 {c}，预计城际耗时 1~2.5 小时，建议午间抵达办理行李寄存或入住后开启游览。"
@@ -119,7 +118,7 @@ def run_multi_city(pipeline_func, city, days, use_research, manual_pois, prefs, 
         combined_validation["removed"] += int(sub_val.get("removed", 0) or 0)
         combined_validation["issues"].extend(sub_val.get("issues", []) or [])
 
-    # P2-23: 注入多城市过渡与城际动线综合建议
+    # 注入多城市过渡与城际动线综合建议
     if len(multi_cities_list) > 1:
         combined_overall_note += "\n### 多城市过渡与城际衔接建议 (Transition Guide)\n"
         for i in range(1, len(multi_cities_list)):

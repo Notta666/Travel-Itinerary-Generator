@@ -52,7 +52,7 @@ def _fetch_photos(name, city="上海", category=""):
     from utils.image_fetcher import get_photos
     try:
         urls = get_photos(cleaned, single_city, category)
-    except Exception as e:
+    except Exception:
         urls = []
 
     with _fetch_lock:

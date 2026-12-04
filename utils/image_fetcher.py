@@ -53,7 +53,7 @@ def _load_cache(name):
 
 
 def _save_cache(name, urls):
-    """P3-11: 线程写锁保护图片缓存写入"""
+    """线程写锁保护图片缓存写入"""
     try:
         target_path = _cache_path(name)
         with _CACHE_LOCK:
@@ -142,7 +142,7 @@ _CITY_PROVINCE = {
 
 
 def _is_url_accessible(url, timeout=1.5):
-    """P3-11: 快速检测URL是否可访问（优先HEAD请求，遇405/403等自动回退到 Range GET）"""
+    """快速检测URL是否可访问（优先HEAD请求，遇405/403等自动回退到 Range GET）"""
     try:
         req = urllib.request.Request(url, method="HEAD", headers=_REQ_HEADERS)
         with urllib.request.urlopen(req, timeout=timeout) as r:

@@ -2,7 +2,7 @@
 Test: config module — env key loading
 ======================================
 """
-import os, sys, tempfile, unittest
+import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
@@ -27,10 +27,6 @@ class TestConfig(unittest.TestCase):
     def test_empty_when_no_env(self):
         """When no env var or .env file, keys should be empty"""
         from utils.config import DEEPSEEK_API_KEY, AMAP_KEY
-        # The .env file may exist on this machine with real keys;
-        # only assert empty if there's truly no key from any source
-        env_has_deepseek = bool(os.environ.get("DEEPSEEK_API_KEY", DEEPSEEK_API_KEY))
-        env_has_amap = bool(os.environ.get("AMAP_KEY", AMAP_KEY))
         # We already popped env vars; if .env exists, key may still be non-empty
         # Just check the value is a string (it should be)
         self.assertIsInstance(DEEPSEEK_API_KEY, str)

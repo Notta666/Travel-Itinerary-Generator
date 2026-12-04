@@ -2,7 +2,7 @@
 Step 2: 小红书调研 + 笔记精读 + LLM提取景点+美食
 ======================================================
 """
-import sys, os, json, time
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from utils.log import get_logger
@@ -60,7 +60,7 @@ def step_2_research(context, xhs=None, progress_callback=None):
         _notify_unavailable()
         queries = []
 
-    # P2-21: ThreadPoolExecutor 并发搜索（控制并发度为 3，保留微小节流防风控）
+    # ThreadPoolExecutor 并发搜索（控制并发度为 3，保留微小节流防风控）
     def _exec_search(q_item):
         query, label = q_item
         if not xhs.connected:  # 熔断后的剩余查询直接跳过
@@ -111,7 +111,7 @@ def step_2_research(context, xhs=None, progress_callback=None):
     all_notes.extend(unique_sight[min_len:])
     all_notes = all_notes[:12]
 
-    # P2-21: 并发精读前 6 篇笔记并抓取其评论 (ThreadPoolExecutor max_workers=3)
+    # 并发精读前 6 篇笔记并抓取其评论 (ThreadPoolExecutor max_workers=3)
     if all_notes:
         active_notes = all_notes[:6]
         logger.info(f"  📖 并发精读 {len(active_notes)} 篇笔记与精彩评论（ThreadPoolExecutor 提速）...")
@@ -119,11 +119,10 @@ def step_2_research(context, xhs=None, progress_callback=None):
         def _fetch_note_and_comments(note_idx_tuple):
             idx, note = note_idx_tuple
             url = note.get("url", "")
-            # P3-8: 防选项注入（前导 '-' 注入 CLI 参数，强制 URL 格式校验并支持 '--' 分隔）
+            # 防选项注入（前导 '-' 注入 CLI 参数，强制 URL 格式校验并支持 '--' 分隔）
             if not url or url.startswith("-"):
                 return None
             # 安全防护：CLI 调用时添加 '--' 参数分隔保护
-            safe_cli_arg = ["--", url]
             
             content = xhs.read_note_content(url)
             if not content:

@@ -1,10 +1,9 @@
-import sys, os, json, time, copy, re, datetime
+import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from utils.log import get_logger
 from utils import provenance
 logger = get_logger("travel_pipeline")
-from utils.paths import PROJECT_ROOT
 
 from utils.amap_api import AMapClient
 amap = AMapClient()
@@ -67,7 +66,6 @@ def step_4_enrich(context):
     city = context["city"]
     all_food = []
 
-    from concurrent.futures import ThreadPoolExecutor, as_completed
     enrich_results = {}
 
     def _enrich_by_loc(poi):

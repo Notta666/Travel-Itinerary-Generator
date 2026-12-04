@@ -1,10 +1,9 @@
-import sys, os, json, time, copy, re, datetime
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import os, time, re
 
 from utils.log import get_logger
 from utils import provenance
 logger = get_logger("travel_pipeline")
-from utils.paths import PROJECT_ROOT  # noqa: F401（保留给可能的外部引用）
+from utils.paths import PROJECT_ROOT  # noqa: F401  保留给外部引用与测试 patch
 
 from utils.amap_api import AMapClient
 amap = AMapClient()

@@ -227,7 +227,7 @@ def run_pipeline(city, days=2, use_research=False, manual_pois=None, prefs=None,
         with StepTimer("Step 7 门票查询", timings):
             context = step_7_query_tickets(context)
 
-        # P2-5: 多城市模式下的子管线只执行到 Step 7（行程规划与门票），避免重复生成单城孤儿文件
+        # 多城市模式下的子管线只执行到 Step 7（行程规划与门票），避免重复生成单城孤儿文件
         if prefs.get("is_sub_pipeline"):
             _report("done", f"✅ {city} 子管线规划完成", 100)
             return context
