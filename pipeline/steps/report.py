@@ -72,7 +72,7 @@ def step_8_generate_report(context):
     if context.get("food_highlights"):
         report += "## 🏆 必吃推荐\n" + "".join(f"- {h}\n" for h in context["food_highlights"]) + "\n"
 
-    report += "---\n*由 Hermes AI 生成*\n"
+    report += "---\n*由 AI 生成*\n"
     safe_city = re.sub(r'[^\w\u4e00-\u9fa5\-\.]', '_', city)
     ts = time.strftime("%Y%m%d_%H%M%S")
     from utils.config import OUTPUTS_DIR
