@@ -35,13 +35,13 @@ def _init_db(ttl_days=30):
                     progress TEXT DEFAULT '[]'
                 )
             """)
-            # P2-20: 服务重启时重置处于 pending / running 的僵尸任务
+            # 服务重启时重置处于 pending / running 的僵尸任务
             conn.execute("""
                 UPDATE tasks 
                 SET status='failed', error='服务重启，任务已终止' 
                 WHERE status IN ('pending', 'running')
             """)
-            # P2-11: tasks.db TTL 清理与 VACUUM（保留 ttl_days 天内的记录）
+            # tasks.db TTL 清理与 VACUUM（保留 ttl_days 天内的记录）
             cutoff = time.time() - (ttl_days * 86400)
             conn.execute("DELETE FROM tasks WHERE created < ?", (cutoff,))
             conn.commit()

@@ -1,6 +1,6 @@
 """
-多引擎图片获取工具 v3.0
-======================
+多引擎图片获取工具
+==========================
 引擎链：本地图片 → 高德API(主) → Wikimedia(免Key) → 360图片(免Key) → 百度(免Key) → Bing(免Key) → Pixabay/Unsplash(可选Key)
 核心改进：
   - 渐进式关键词退避（同一引擎内多查询词迭代）
@@ -53,7 +53,7 @@ def _load_cache(name):
 
 
 def _save_cache(name, urls):
-    """P3-11: 线程写锁保护图片缓存写入"""
+    """线程写锁保护图片缓存写入"""
     try:
         target_path = _cache_path(name)
         with _CACHE_LOCK:
@@ -72,7 +72,7 @@ def _get_fallback_queries(name, city="", category=""):
     """生成渐进式关键词退避列表，从高精度到低精度。
     同一搜索词在引擎内部自动迭代，避免无结果的'穿模'。
     分类关键词强化：美食和景点用不同语义标签，防止混淆。
-    性能优化(v3.5.2)：基础查询优先（高命中率），关键词退避靠后（降级时再用）。
+    性能优化：基础查询优先（高命中率），关键词退避靠后（降级时再用）。
     """
     cleaned = _clean_name(name)
     queries = []
@@ -142,7 +142,7 @@ _CITY_PROVINCE = {
 
 
 def _is_url_accessible(url, timeout=1.5):
-    """P3-11: 快速检测URL是否可访问（优先HEAD请求，遇405/403等自动回退到 Range GET）"""
+    """快速检测URL是否可访问（优先HEAD请求，遇405/403等自动回退到 Range GET）"""
     try:
         req = urllib.request.Request(url, method="HEAD", headers=_REQ_HEADERS)
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -467,7 +467,7 @@ def get_photos(name, city="上海", category=""):
             if len(all_urls) >= 2:
                 break
             # 分级抖动延迟：前2条查询(基础)用0.15-0.35s，后续退避查询用0.05-0.15s
-            # v3.5.2: 从固定0.3-0.8s降至此，避免15条查询累积~8s纯等待
+            # 避免15条查询累积~8s纯等待
             _jitter_range = (0.15, 0.35) if qi <= 1 else (0.05, 0.15)
             time.sleep(random.uniform(*_jitter_range))
 

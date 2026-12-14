@@ -650,7 +650,7 @@ class FlyAIApiClient:
                 for name, city in poi_list:
                     try:
                         ticket_results.append((name, self.query_poi_ticket(name, city)))
-                    except Exception as e:
+                    except Exception:
                         ticket_results.append((name, {"price_min": None, "price_max": None, "source": "fail"}))
                 result["tickets"] = ticket_results
 

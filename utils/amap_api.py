@@ -136,8 +136,7 @@ class AMapClient:
     def _rate_limit(self, min_interval=0.1):
         """线程安全限流：保证相邻两次调用间隔 ≥ min_interval（高德免费配额 30 QPS）。
 
-        修复：此前该锁只更新时间戳、不 sleep，min_interval 形同虚设，突发并发会直冲高德 429。
-        现按 min_interval 真正节流；锁内 sleep 仅阻塞限流判定，网络 I/O 在锁外并发执行。
+        按 min_interval 真正节流，避免突发并发直冲高德 429；锁内 sleep 仅阻塞限流判定，网络 I/O 在锁外并发执行。
         """
         with self._lock:
             now = time.time()

@@ -18,7 +18,7 @@ _update_task = update_task
 _get_task = get_task
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
@@ -131,7 +131,7 @@ async def check_opencli_route():
     """Check OpenCLI installation and Xiaohongshu login status."""
     from utils.research import check_opencli_status
     ok, msg, details = check_opencli_status()
-    # P3-13: 不回传敏感 npm/安装路径细节
+    # 不回传敏感 npm/安装路径细节
     return {"ok": ok, "message": msg}
 
 
@@ -162,7 +162,7 @@ async def generate(data: GenerateRequest, request: Request):
     if not isinstance(enabled_steps, (list, tuple, set)):
         enabled_steps = ["research", "enrich", "distance", "flyai", "tips"]
     else:
-        # P3-13: 尊重用户选项，不强制追加 research
+        # 尊重用户选项，不强制追加 research
         enabled_steps = [s for s in enabled_steps if s in VALID_STEPS]
 
     if not goal:
@@ -198,7 +198,7 @@ async def cancel_task_endpoint(task_id: str, request: Request):
 
 @app.get("/status/{task_id}")
 async def get_status(task_id: str):
-    """Query task status with progress support for SSE fallback polling (P3-15)."""
+    """Query task status with progress support for SSE fallback polling."""
     task = _get_task(task_id)
     if not task:
         raise HTTPException(404, "任务不存在")
@@ -257,7 +257,7 @@ async def download(task_id: str):
     path = task.get("result", {}).get("brochure_path", "")
     if not path or not os.path.exists(path):
         raise HTTPException(404, "文件不存在")
-    # P3-13: 校验路径在 OUTPUTS_DIR 内，防止目录穿越
+    # 校验路径在 OUTPUTS_DIR 内，防止目录穿越
     real_path = os.path.realpath(path)
     real_outputs = os.path.realpath(OUTPUTS_DIR)
     if not (real_path == real_outputs or real_path.startswith(real_outputs + os.sep)):
@@ -296,7 +296,7 @@ async def download_export(task_id: str, ext: str):
 
 @app.get("/stream/{task_id}")
 async def stream_progress(task_id: str, request: Request, seen: int = None):
-    """SSE endpoint: real-time progress via Server-Sent Events with reconnection gap prevention (P3-14)."""
+    """SSE endpoint: real-time progress via Server-Sent Events with reconnection gap prevention."""
     task = _get_task(task_id)
     if not task:
         raise HTTPException(404, "任务不存在")
@@ -318,7 +318,7 @@ async def stream_progress(task_id: str, request: Request, seen: int = None):
             yield f"data: {json.dumps({'message': '⛔ 任务已取消: ' + err_msg, 'done': True, 'failed': True, 'cancelled': True, 'error': err_msg}, ensure_ascii=False)}\n\n"
         return StreamingResponse(_cancelled(), media_type="text/event-stream")
 
-    # P3-14: 支持 ?seen= query 参数及 Last-Event-ID header，避免重连时产生时间线间隙
+    # 支持 ?seen= query 参数及 Last-Event-ID header，避免重连时产生时间线间隙
     if seen is None:
         last_id = request.headers.get("last-event-id")
         if last_id and last_id.isdigit():

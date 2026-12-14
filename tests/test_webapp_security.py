@@ -14,9 +14,9 @@ PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT not in sys.path:
     sys.path.insert(0, PROJECT)
 
-from webapp.main import GenerateRequest, _TASK_SEM, app
+from webapp.main import GenerateRequest, _TASK_SEM
 from webapp.task_manager import cancel_task
-from webapp.db import store_task, update_task, get_task, _init_db
+from webapp.db import store_task, update_task, _init_db
 
 
 def test_a1_xss_escape():

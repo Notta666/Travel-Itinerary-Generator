@@ -11,7 +11,7 @@ if PROJECT_ROOT not in sys.path:
 class TestPipelineRobustness(unittest.TestCase):
 
     def test_c1_lazy_loading(self):
-        """C1: import run_pipeline 不应在模块加载阶段实例化 AMapClient 或 XiaoHongShu"""
+        """import run_pipeline 不应在模块加载阶段实例化 AMapClient 或 XiaoHongShu"""
         with patch('pipeline.run_pipeline.AMapClient') as mock_amap, patch('pipeline.run_pipeline.XiaoHongShu') as mock_xhs:
             import pipeline.run_pipeline as rp
             # Reset mocks in case they were instantiated earlier
@@ -25,9 +25,9 @@ class TestPipelineRobustness(unittest.TestCase):
             rp._amap = None
             rp._xhs = None
             
-            inst1 = rp.get_amap()
+            rp.get_amap()
             self.assertEqual(mock_amap.call_count, 1)
-            inst2 = rp.get_amap()
+            rp.get_amap()
             self.assertEqual(mock_amap.call_count, 1)  # Cached
 
     def test_c2_time_slot_clamping(self):
@@ -49,7 +49,7 @@ class TestPipelineRobustness(unittest.TestCase):
             self.assertLessEqual(e_h2, 21)
 
     def test_c4_safe_parse_fusion_truncated_json(self):
-        """C4: _safe_parse_fusion 能够成功容错修复截断 JSON"""
+        """_safe_parse_fusion 能够成功容错修复截断 JSON"""
         from pipeline.steps.planner import _safe_parse_fusion
 
         truncated_json_1 = '{"days": [{"day": 1, "label": "经典打卡", "slots": [{"type": "sight", "name": "西湖"'

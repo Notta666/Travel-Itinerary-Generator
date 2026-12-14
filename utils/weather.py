@@ -4,7 +4,7 @@
 零额外依赖，使用高德API获取城市天气并生成出行建议。
 """
 """高德天气工具库与出行建议"""
-import urllib.request, json, time
+import urllib.request, json
 from utils.config import AMAP_KEY
 
 
@@ -42,7 +42,6 @@ def _get_weather_for_dates(city="上海", start_date=None, days=2):
     """
     if isinstance(city, str) and "," in city:
         city = city.split(",")[0]
-    import datetime as _dt
     if start_date is None:
         start_date = _dt.date.today()
     elif isinstance(start_date, str):

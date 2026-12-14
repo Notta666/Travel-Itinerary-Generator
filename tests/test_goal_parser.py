@@ -4,8 +4,8 @@ Test: _parse_goal() — goal parsing with mocked LLM calls
 Note: _parse_goal() does `from utils.llm import call_deepseek` inside the
 function body, so we must patch at `utils.llm.call_deepseek`.
 """
-import os, sys, json, unittest
-from unittest.mock import patch, MagicMock
+import os, sys, unittest
+from unittest.mock import patch
 
 # Ensure project root is importable
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -63,14 +63,14 @@ class TestParseGoal(unittest.TestCase):
 
     @patch("utils.llm.call_deepseek")
     def test_llm_returns_empty_dict(self, mock_call):
-        """LLM returning empty dict now raises (P1-8: no silent Shanghai fallback)"""
+        """LLM returning empty dict now raises (no silent Shanghai fallback)"""
         mock_call.return_value = {}
         with self.assertRaises(ValueError):
             _parse_goal("随便玩玩")
 
     @patch("utils.llm.call_deepseek")
     def test_llm_raises_exception(self, mock_call):
-        """Exception from LLM now propagates as ValueError (P1-8: no silent fallback)"""
+        """Exception from LLM now propagates as ValueError (no silent fallback)"""
         mock_call.side_effect = RuntimeError("API timeout")
         with self.assertRaises(ValueError):
             _parse_goal("北京三日游")

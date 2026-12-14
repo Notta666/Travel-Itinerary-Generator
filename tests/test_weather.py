@@ -3,8 +3,8 @@
 Test: weather module — real assertions & mock-based tests (no fake-green try/except pass)
 ========================================================================================
 - Normal live weather and forecast parsing
-- P2-7: Missing historical weather data marked as '缺测', never fake default 30/22°C
-- P2-8: Invalid temperature strings (empty, non-numeric, None) do not crash
+- Missing historical weather data marked as '缺测', never fake default 30/22°C
+- Invalid temperature strings (empty, non-numeric, None) do not crash
 - Date range handling (today default, valid dates, invalid date fallback)
 - Ultimate fallback honesty (success=False when APIs fail)
 """
@@ -12,7 +12,7 @@ import os
 import sys
 import datetime
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT not in sys.path:
@@ -54,7 +54,7 @@ class TestWeatherLive(unittest.TestCase):
 
     @patch("utils.weather._fetch_json")
     def test_live_weather_invalid_temperature_p2_8(self, mock_fetch):
-        """P2-8: Invalid or non-numeric temperature does not crash and formats safely"""
+        """Invalid or non-numeric temperature does not crash and formats safely"""
         # Scenario A: Non-numeric temperature string
         mock_fetch.side_effect = [
             {"status": "1", "geocodes": [{"adcode": "310000"}]},
@@ -134,7 +134,7 @@ class TestWeatherForecast(unittest.TestCase):
 
     @patch("utils.weather._fetch_json")
     def test_forecast_invalid_temperature_p2_8(self, mock_fetch):
-        """P2-8: Invalid daytemp/nighttemp in casts does not crash and marks '缺测'"""
+        """Invalid daytemp/nighttemp in casts does not crash and marks '缺测'"""
         mock_fetch.side_effect = [
             {"status": "1", "geocodes": [{"adcode": "330100"}]},
             {
@@ -216,7 +216,7 @@ class TestWeatherForDates(unittest.TestCase):
 
     @patch("utils.weather._fetch_json")
     def test_historical_weather_missing_data_p2_7(self, mock_fetch):
-        """P2-7: Missing historical data is marked '缺测', never fake default 30/22°C"""
+        """Missing historical data is marked '缺测', never fake default 30/22°C"""
         far_future = (datetime.date.today() + datetime.timedelta(days=45)).strftime("%Y-%m-%d")
         mock_fetch.side_effect = [
             {"status": "1", "geocodes": [{"location": "120.153576,30.287459"}]},
@@ -258,7 +258,7 @@ class TestWeatherEdgeCases(unittest.TestCase):
         """Invalid date string should fall back to today without crashing"""
         with patch("utils.weather.get_weather") as mock_get_weather:
             mock_get_weather.return_value = {"success": True, "forecast": []}
-            res = get_weather_for_dates("上海", start_date="not-a-valid-date", days=2)
+            get_weather_for_dates("上海", start_date="not-a-valid-date", days=2)
             mock_get_weather.assert_called_once()
             self.assertEqual(mock_get_weather.call_args[0][0], "上海")
 

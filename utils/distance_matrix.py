@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
-import sys, os, json, time, copy, re, datetime, logging
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import logging
 
 logger = logging.getLogger("travel_pipeline")
-from utils.paths import PROJECT_ROOT
 
 from utils.amap_api import AMapClient
 amap = AMapClient()

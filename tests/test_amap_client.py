@@ -3,8 +3,8 @@ Test: AMapClient — rate limiting & retry behaviour
 ===================================================
 Mock HTTP to verify retry logic and rate limiting.
 """
-import os, sys, json, time, unittest
-from unittest.mock import patch, MagicMock, call
+import os, sys, time, unittest
+from unittest.mock import patch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Set dummy key before import
@@ -33,7 +33,7 @@ class TestAMapClientRateLimit(unittest.TestCase):
         self.client.geocode("外滩", "上海")
         self.client.geocode("豫园", "上海")
         elapsed = time.time() - t0
-        # 修复后 _rate_limit 真正按 min_interval 节流：两次调用应被限流，耗时明显 > 0
+        # _rate_limit 按 min_interval 节流：两次调用应被限流，耗时明显 > 0
         self.assertGreaterEqual(elapsed, 0.08,
             "两次调用应被 min_interval 限流（默认 0.1s）")
         self.assertLess(elapsed, 0.6, "限流不应过度阻塞")

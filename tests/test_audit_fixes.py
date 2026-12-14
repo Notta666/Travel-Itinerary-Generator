@@ -1,43 +1,41 @@
 # -*- coding: utf-8 -*-
 """
 Tests for Stage 1-4 Audit Fixes:
-- P0-1: Brochure template and dynamic tags XSS prevention
-- P0-2: Script context neutralization for all_hotels_json and map_items_json
-- P1-1: Pricing step dep_date NameError prevention on invalid dates
-- P1-2: Enrich step min() empty sequence crash prevention
-- P1-3: Multi-city days < len(cities) ValueError and planner zero days
-- P1-4: Task manager CAS cancellation race condition prevention
-- P1-7: FlyAI price KeyError prevention
-- P1-9: CORS_ALLOW_ALL security gating
-- P1-11: WebApp API_TOKEN auth & rate limiting
-- P2-20: Zombie tasks reset on server restart (_init_db reset pending/running -> failed)
-- P2-18: SSE cancelled stream branch & notification
-- P3-14: SSE seen query param for reconnection gap prevention
-- P3-13: /download directory traversal protection
+- Brochure template and dynamic tags XSS prevention
+- Script context neutralization for all_hotels_json and map_items_json
+- Pricing step dep_date NameError prevention on invalid dates
+- Enrich step min() empty sequence crash prevention
+- Multi-city days < len(cities) ValueError and planner zero days
+- Task manager CAS cancellation race condition prevention
+- FlyAI price KeyError prevention
+- CORS_ALLOW_ALL security gating
+- WebApp API_TOKEN auth & rate limiting
+- Zombie tasks reset on server restart (_init_db reset pending/running -> failed)
+- SSE cancelled stream branch & notification
+- SSE seen query param for reconnection gap prevention
+- /download directory traversal protection
 """
 import os
 import sys
 import json
 import pytest
-import datetime
 import uuid
 import unittest.mock as mock
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT not in sys.path:
     sys.path.insert(0, PROJECT)
 
 from utils.brochure import generate_brochure
-from utils.brochure.renderer import render_brochure
 from pipeline.steps.enrich import step_4_enrich
-from pipeline.steps.pricing_and_transport import step_55_flyai_pricing, step_56_transport_decision
+from pipeline.steps.pricing_and_transport import step_55_flyai_pricing
 from pipeline.multi_city_orchestrator import run_multi_city
 from pipeline.steps.planner import step_6_plan_itinerary
 
 
 def test_p0_1_xss_prevention_in_brochure():
-    """P0-1: Verify that XSS payloads in all user/LLM fields are properly escaped."""
+    """Verify that XSS payloads in all user/LLM fields are properly escaped."""
     xss_payload = "<script>alert('xss')</script>"
     
     itinerary = [
@@ -105,7 +103,7 @@ def test_p0_1_xss_prevention_in_brochure():
 
 
 def test_p0_2_script_context_neutralization():
-    """P0-2: Verify </script> in hotel or POI data is neutralized in JSON embedding."""
+    """Verify </script> in hotel or POI data is neutralized in JSON embedding."""
     xss_script_break = "</script><script>alert('pwned')</script>"
     
     itinerary = [
@@ -132,7 +130,7 @@ def test_p0_2_script_context_neutralization():
 
 
 def test_p1_1_dep_date_name_error():
-    """P1-1: Verify that invalid start_date format does not raise NameError in pricing_and_transport."""
+    """Verify that invalid start_date format does not raise NameError in pricing_and_transport."""
     context = {
         "city": "杭州",
         "start_date": "invalid-date",
@@ -151,7 +149,7 @@ def test_p1_1_dep_date_name_error():
 
 
 def test_p1_2_enrich_empty_min():
-    """P1-2: Verify enrich step does not crash with ValueError when min() has no candidates."""
+    """Verify enrich step does not crash with ValueError when min() has no candidates."""
     context = {
         "city": "上海",
         "poi_geocoded": [
@@ -172,7 +170,7 @@ def test_p1_2_enrich_empty_min():
 
 
 def test_p1_3_multi_city_days_less_than_cities():
-    """P1-3: Verify multi_city raises ValueError when days < len(cities)."""
+    """Verify multi_city raises ValueError when days < len(cities)."""
     with pytest.raises(ValueError) as exc_info:
         run_multi_city(
             pipeline_func=mock.MagicMock(),
@@ -188,7 +186,7 @@ def test_p1_3_multi_city_days_less_than_cities():
 
 
 def test_p1_3_planner_zero_days_safe():
-    """P1-3: Verify planner fallback does not raise ZeroDivisionError if days=0."""
+    """Verify planner fallback does not raise ZeroDivisionError if days=0."""
     context = {
         "city": "上海",
         "days": 0,
@@ -204,7 +202,7 @@ def test_p1_3_planner_zero_days_safe():
 
 
 def test_p1_4_task_manager_cas_cancellation():
-    """P1-4: Verify task cancelled prior to starting will not be set to running by thread."""
+    """Verify task cancelled prior to starting will not be set to running by thread."""
     from webapp.db import _init_db, store_task, update_task, get_task
     from webapp.task_manager import _run_pipeline_task
     
@@ -222,7 +220,7 @@ def test_p1_4_task_manager_cas_cancellation():
 
 
 def test_p1_7_flyai_price_key_error():
-    """P1-7: Verify flyai items missing 'price' key do not raise KeyError."""
+    """Verify flyai items missing 'price' key do not raise KeyError."""
     context = {
         "city": "杭州",
         "start_date": "2026-08-20",
@@ -244,7 +242,7 @@ def test_p1_7_flyai_price_key_error():
 
 
 def test_p1_9_cors_allow_all_gate():
-    """P1-9: Verify wildcard CORS requires CORS_ALLOW_ALL=1."""
+    """Verify wildcard CORS requires CORS_ALLOW_ALL=1."""
     orig_cors = os.environ.get("CORS_ORIGINS")
     orig_allow = os.environ.get("CORS_ALLOW_ALL")
     
@@ -275,7 +273,7 @@ def test_p1_9_cors_allow_all_gate():
 
 
 def test_p1_11_api_token_and_rate_limiting():
-    """P1-11: Verify API_TOKEN auth requirement and rate limiting."""
+    """Verify API_TOKEN auth requirement and rate limiting."""
     from webapp.main import app
     from fastapi.testclient import TestClient
     
@@ -306,7 +304,7 @@ def test_p1_11_api_token_and_rate_limiting():
 
 
 def test_p2_20_zombie_task_restart_cleanup():
-    """P2-20: Verify server restart (_init_db) resets stale pending and running tasks to failed."""
+    """Verify server restart (_init_db) resets stale pending and running tasks to failed."""
     from webapp.db import _init_db, store_task, update_task, get_task
     
     _init_db()
@@ -347,7 +345,7 @@ def test_p2_20_zombie_task_restart_cleanup():
 
 
 def test_p2_18_sse_cancelled_stream_branch():
-    """P2-18: Verify /stream endpoint handles cancelled tasks and emits cancellation event."""
+    """Verify /stream endpoint handles cancelled tasks and emits cancellation event."""
     from webapp.db import _init_db, store_task, update_task
     from webapp.main import app
     from fastapi.testclient import TestClient
@@ -369,7 +367,7 @@ def test_p2_18_sse_cancelled_stream_branch():
 
 
 def test_p3_14_sse_seen_query_reconnection_gap_prevention():
-    """P3-14: Verify /stream seen query parameter resumes from next index without gap."""
+    """Verify /stream seen query parameter resumes from next index without gap."""
     from webapp.db import _init_db, store_task, update_task
     from webapp.main import app
     from fastapi.testclient import TestClient
@@ -394,7 +392,7 @@ def test_p3_14_sse_seen_query_reconnection_gap_prevention():
 
 
 def test_p3_13_download_directory_traversal_protection():
-    """P3-13: Verify /download endpoint rejects paths outside OUTPUTS_DIR with 403 Forbidden."""
+    """Verify /download endpoint rejects paths outside OUTPUTS_DIR with 403 Forbidden."""
     from webapp.db import _init_db, store_task, update_task
     from webapp.main import app
     from fastapi.testclient import TestClient
