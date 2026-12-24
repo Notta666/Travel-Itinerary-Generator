@@ -23,7 +23,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 from utils.log import get_logger  # noqa: E402
-from utils.config import get_setting  # noqa: E402
+from utils.brochure.renderer import with_amap_js_key  # noqa: E402
+from utils.config import AMAP_JS_KEY, get_setting  # noqa: E402
 logger = get_logger("webapp")
 
 app = FastAPI(title="AI旅行攻略", version="3.9.0")
@@ -245,7 +246,7 @@ async def get_result(task_id: str):
         brochure_html = re.sub(
             r'href="' + re.escape(base) + r'\.(ics|gpx|kml)"',
             lambda m: f'href="/download/{task_id}/{m.group(1)}"', brochure_html)
-    return HTMLResponse(brochure_html)
+    return HTMLResponse(with_amap_js_key(brochure_html, AMAP_JS_KEY))
 
 
 @app.get("/download/{task_id}")

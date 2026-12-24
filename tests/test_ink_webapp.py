@@ -65,6 +65,16 @@ def test_result_route_ignores_theme_query():
             assert r.status_code == 200 and r.text == "<html>ok</html>", q
 
 
+def test_result_route_fills_in_amap_js_key():
+    page = '<script>var AMAP_JS_KEY="";</script>'
+    task = {"status": "completed", "result": {"brochure": page, "brochure_path": ""}}
+    with patch.object(wm, "_get_task", return_value=task):
+        with patch.object(wm, "AMAP_JS_KEY", "k1"):
+            assert 'AMAP_JS_KEY="k1"' in TestClient(wm.app).get("/result/x").text
+        with patch.object(wm, "AMAP_JS_KEY", ""):
+            assert TestClient(wm.app).get("/result/x").text == page
+
+
 def test_index_people_input_has_no_default():
     import re
     html = TestClient(wm.app).get("/").text

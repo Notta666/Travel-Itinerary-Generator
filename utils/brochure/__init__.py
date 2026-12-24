@@ -1,13 +1,15 @@
 """
 旅游手册生成器 — 图文并茂 + 交互地图
 ========================================
-一本包含: 封面 → 每日行程(图片卡片) → 交互式Leaflet地图 → 必吃推荐 → 交通指南
+一本包含: 封面 → 每日行程(图片卡片) → 交互式高德地图 → 必吃推荐 → 交通指南
 """
 import os, json, time, urllib.request, urllib.parse, re, datetime, logging, threading
 from utils.config import AMAP_KEY, BASE_DIR, OUTPUTS_DIR
 from utils import provenance
+from utils.brochure.basemap import bake_basemaps
+from utils.brochure.routes import plan_legs
 from utils.brochure.renderer import _js_json, render_brochure  # noqa: F401  (_js_json 供外部沿用旧路径导入)
-from utils.brochure.view import build_view, normalize_days
+from utils.brochure.view import build_view, normalize_days, pv_view
 
 
 logger = logging.getLogger("travel_pipeline")
@@ -261,6 +263,10 @@ def generate_brochure(itinerary, city, food_highlights=None, overall_note="",
         research_source=research_source, validation_removed=_validation_removed(validation),
         export_base=export_base, generated_ts=time.strftime("%Y-%m-%d"),
     )
+    view["map_legs"] = plan_legs(view["days"], view["map_items"], dest_cities[0] if dest_cities else city,
+                                 transport=transport, amap=amap)
+    view["basemaps"] = bake_basemaps(view["map_items"], view["map_legs"], amap)
+    view["map_legs_pv"] = pv_view(provenance.stamp(True, provenance.SOURCE_AMAP), "路线与用时")
     return render_brochure(view)
 
 

@@ -388,6 +388,60 @@ class AMapClient:
             pass
         return None
 
+    def _direction(self, endpoint, origin, destination, **extra):
+        """路径规划公共部分：限流 + 请求，失败返回 {}。"""
+        self._rate_limit()
+        points = {"origin": origin, "destination": destination}
+        params = {k: f"{v[0]},{v[1]}" if isinstance(v, (tuple, list)) else v for k, v in points.items()}
+        try:
+            return _request(_build_url(endpoint, key=self.key, **params, **extra)) or {}
+        except Exception:
+            return {}
+
+    @staticmethod
+    def _first_path(paths):
+        if not paths:
+            return None
+        p = paths[0]
+        return {"distance": _to_int(p.get("distance", 0)), "duration": _to_int(p.get("duration", 0)),
+                "steps": p.get("steps", [])}
+
+    def direction_walking(self, origin, destination):
+        """步行路径规划 GET /v3/direction/walking → {distance, duration, steps} 或 None"""
+        data = self._direction("/v3/direction/walking", origin, destination)
+        return self._first_path((data.get("route") or {}).get("paths"))
+
+    def direction_bicycling(self, origin, destination):
+        """骑行路径规划 GET /v4/direction/bicycling → {distance, duration, steps} 或 None"""
+        data = self._direction("/v4/direction/bicycling", origin, destination)
+        return self._first_path((data.get("data") or {}).get("paths"))
+
+    def direction_transit(self, origin, destination, city, city_to="", depart=""):
+        """公交 / 地铁 / 轮渡换乘 GET /v3/direction/transit/integrated → 方案列表（可能为空）。
+        depart: 出发时刻 "HH:MM"，用来排除已停运的线路。"""
+        extra = {"cityd": city_to} if city_to and city_to != city else {}
+        if depart:
+            extra["time"] = depart
+        data = self._direction("/v3/direction/transit/integrated", origin, destination, city=city, **extra)
+        return (data.get("route") or {}).get("transits") or []
+
+    def static_map(self, center, zoom, size):
+        """静态地图 GET /v3/staticmap（2 倍清晰度，正方形）→ PNG 字节，失败返回 None"""
+        url = _build_url("/v3/staticmap", key=self.key, location=f"{center[0]},{center[1]}",
+                         zoom=zoom, size=f"{size}*{size}", scale=2)
+        for attempt in range(3):
+            # 静态地图的每秒次数限制比其他接口低得多，超限返回 JSON（10021），等一会儿再取
+            self._rate_limit(0.4 * (attempt + 1))
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    body = resp.read()
+            except Exception:
+                continue
+            if body.startswith(b"\x89PNG"):
+                return body
+        return None
+
     def inputtips(self, keywords, city=""):
         """
         输入提示 (搜索建议)

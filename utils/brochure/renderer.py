@@ -1,7 +1,7 @@
 """
 手册渲染：视图 dict（utils.brochure.view.build_view 产出）→ 单文件 HTML（Jinja2 子模板）。
 
-- 所有外部 / LLM 文本经 Jinja2 autoescape 输出；`|safe` 只用于内联 CSS / Leaflet / 经 _js_json 的地图数据。
+- 所有外部 / LLM 文本经 Jinja2 autoescape 输出；`|safe` 只用于内联 CSS / Leaflet / 经 _js_json 的地图数据与 Key。
 - 字体：模板里的 `/*__INK_FONTS__*/` 占位在渲染后替换为「按本手册实际用字」子集化的 @font-face。
 """
 import copy
@@ -24,7 +24,9 @@ from utils.design.fontembed import font_face_css
 _TEMPLATE_DIR = Path(__file__).parent / "templates"
 _FONT_PLACEHOLDER = "/*__INK_FONTS__*/"
 # 脚本里画进地图标记 / 弹层的固定字符（不在 HTML 文本里，需另行并入字体子集）
-_SCRIPT_CHARS = "一二三四五六七八九十宿住处"
+_SCRIPT_CHARS = "宿住处"
+# 地图上每天一色（白字对比度 ≥ 4.5），超过 7 天循环使用
+_DAY_COLORS = ("#1565D8", "#C2410C", "#237032", "#8E2FB0", "#C2255C", "#0B7285", "#5F3DC4")
 _BIG_NUM = "零壹贰叁肆伍陆柒捌玖拾"
 
 _VIEW_DEFAULTS = {
@@ -32,6 +34,9 @@ _VIEW_DEFAULTS = {
     "days": [],
     "map_items": [],
     "map_days": [],
+    "map_legs": [],
+    "map_legs_pv": None,
+    "basemaps": [],
     "hotels": {"days": [], "more": []},
     "tickets": [],
     "budget": None,
@@ -98,6 +103,10 @@ def _big_num(n):
     return _BIG_NUM[n] if 0 < n < len(_BIG_NUM) else str(n)
 
 
+def _day_color(n):
+    return _DAY_COLORS[(int(n) - 1) % len(_DAY_COLORS)]
+
+
 def _leg_day(label):
     """交通段的 "Day 1" → "第 一 日"；其他文本原样返回。"""
     m = _LEG_DAY_RE.match(str(label or ""))
@@ -114,6 +123,7 @@ def _get_env():
     )
     env.filters["cn"] = cn_num
     env.filters["big"] = _big_num
+    env.filters["daycolor"] = _day_color
     env.filters["legday"] = _leg_day
     return env
 
@@ -132,6 +142,9 @@ def render_brochure(view):
     ctx.update(
         data_notes=_data_notes(),
         map_json=_js_json(ctx["map_items"]),
+        legs_json=_js_json([{k: leg[k] for k in ("day", "a", "b", "segs")} for leg in ctx["map_legs"]]),
+        basemaps_json=_js_json(ctx["basemaps"]),
+        colors_json=_js_json({i["day"]: _day_color(i["day"]) for i in ctx["map_items"]}),
         ink_css=assets.read_text(assets.INK_CSS),
         leaflet_css=assets.read_text(assets.LEAFLET_CSS),
         leaflet_js=assets.read_text(assets.LEAFLET_JS),
@@ -143,3 +156,11 @@ def render_brochure(view):
     end = page.index("</style>", start)
     block = page[start:end].replace(_FONT_PLACEHOLDER, fonts, 1)
     return page[:start] + block + page[end:]
+
+
+_NO_KEY = 'var AMAP_JS_KEY="";'
+
+
+def with_amap_js_key(html, key):
+    """网页端打开手册时临时填入高德 JS Key（启用高德原生地图）。手册文件本身始终不含 Key。"""
+    return html.replace(_NO_KEY, f'var AMAP_JS_KEY={_js_json(key)};', 1) if key else html
