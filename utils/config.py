@@ -64,6 +64,8 @@ def get_setting(name: str, default: str = "") -> str:
 
 DEEPSEEK_API_KEY = _load_env_key("DEEPSEEK_API_KEY")
 AMAP_KEY = _load_env_key("AMAP_KEY")
+# 可选：「Web端(JS API)」类型的 Key，网页端打开手册时用它加载高德原生地图，不写进手册文件。
+AMAP_JS_KEY = _load_env_key("AMAP_JS_KEY")
 OPENAI_API_KEY = _load_env_key("OPENAI_API_KEY")
 QWEN_API_KEY = _load_env_key("QWEN_API_KEY")
 

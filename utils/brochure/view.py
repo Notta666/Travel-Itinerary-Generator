@@ -201,6 +201,7 @@ def _item(slot, photos, cities=()):
         "tags": tags,
         "warn": warn,
         "transit": d.get("transit", "") or "",
+        "city": str(d.get("city", "") or ""),
         "address": str(d.get("address", "") or "")[:45],
         "note": d.get("note", "") or "",
         "pv": pv,
@@ -233,6 +234,7 @@ def build_days(itinerary, photo_cache, weather, cities=()):
                 "type": it["kind"],
                 "day": day["day"],
                 "seq": seq,
+                "time": it["time"],
                 "unresolved": not loc,
             })
         days.append({

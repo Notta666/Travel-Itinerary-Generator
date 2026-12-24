@@ -37,7 +37,7 @@ os.makedirs(os.environ["TRAVEL_OUTPUTS_DIR"], exist_ok=True)
 
 # ---------- 假 Key：不读本机 .env ----------
 _DUMMY_KEYS = (
-    "DEEPSEEK_API_KEY", "AMAP_KEY", "OPENAI_API_KEY", "QWEN_API_KEY",
+    "DEEPSEEK_API_KEY", "AMAP_KEY", "AMAP_JS_KEY", "OPENAI_API_KEY", "QWEN_API_KEY",
     "VISION_API_KEY", "UNSPLASH_ACCESS_KEY", "PIXABAY_API_KEY",
 )
 for _k in _DUMMY_KEYS:

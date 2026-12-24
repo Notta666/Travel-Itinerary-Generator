@@ -29,7 +29,7 @@ python pipeline/run_pipeline.py --goal "带爸妈去南方"
 | 🚗 **交通智能决策** | 基于高德实际驾车距离+实时票价+预算，LLM 综合推荐高铁/飞机/自驾 |
 | 🍽️ **避雷过滤** | 小红书评论+全网口碑双重过滤，标记"全网黑"级游客陷阱并一票否决 |
 | 🏨 **交互酒店选择** | 图文手册中支持手动勾选切换酒店，卡片自动更新，地图路线同步实时更新与连线 |
-| 🗺️ **交互式地图** | Leaflet 地图按日切换，支持景点/餐厅/住宿三图层，路线连线清晰指引 |
+| 🗺️ **交互式地图** | 高德地图按日切换：实际道路路线、店名标注、每段怎么走 / 多远 / 多久，一键跳转高德导航 |
 | 🖼️ **自动配图** | 高德→360图片→百度/Bing 四级图片降级，7天缓存 |
 | 🌙 **深色/浅色主题** | 一键切换，打印适配 |
 | 📱 **单文件HTML** | 无需服务器，浏览器直接打开，手机友好 |
@@ -233,8 +233,10 @@ Travel-Itinerary-Generator/
 网页端与图文手册统一为「水墨留白」风格，品牌名「行旅手记」：宣纸底色、朱砂点缀、衬线字体、直角淡彩照片。
 
 - **字体**：内嵌思源宋体（Noto Serif SC）预子集 `InkSerif-Regular/Black.woff2`（SIL OFL 1.1，许可见 `utils/design/static/fonts/OFL.txt`），手册生成时按实际用字再子集后以 base64 内嵌。
-- **地图**：随包内置 Leaflet 1.9.4，瓦片使用高德地图。
-- **单文件**：手册是一个自包含 HTML，可直接发给他人打开。离线时文字、字体、地图标记与路线仍可见；照片和地图瓦片需要联网，照片加载失败会自动换成文字卡。
+- **地图**：手册文件用随包内置的 Leaflet 1.9.4 + 高德瓦片；从网页端打开手册且填了 `AMAP_JS_KEY` 时，加载高德原生 JS 地图（10 秒内加载不出来自动换回内置地图）。各段路线在生成手册时由高德 Web 服务算好写进文件，打开手册时不再请求。
+- **内嵌底图**：每天一张 + 全程一张高德静态地图写进 HTML（每张约 0.3 MB）。聊天软件或文件预览拦掉外部请求时，仍能看到完整地图。
+- **手册文件不含任何 Key**：`AMAP_JS_KEY` 只在网页端打开手册时由服务器临时填入，能打开该网页的人可以看到它，请不要与 `AMAP_KEY` 共用。安全密钥（securityJsCode）用不到。
+- **单文件**：手册是一个自包含 HTML，可直接发给他人打开。离线时文字、字体、地图标记与路线仍可见；照片和清晰的在线地图需要联网，照片加载失败会自动换成文字卡。
 - **重建字体**：`python scripts/build_ink_fonts.py [--src 思源宋体可变字体.ttf]`（默认读取 `C:/Windows/Fonts/NotoSerifSC-VF.ttf`；依赖 `fonttools`、`brotli`）。模板或 `view.py` 里新增中文后建议重跑。
 - **离线样张**：`python scripts/render_ink_samples.py` 在 `outputs/ink-samples/` 生成 `single.html`（单城 2 日）、`multi.html`（多城 3 日）、`empty.html`（无照片/天气/酒店/价格）三份样张，不访问网络。该脚本（以及正常生成手册）需要先 `pip install -r requirements.txt`（`fonttools`、`brotli`、`jinja2`）；缺少 fonttools 时手册会静默回退系统字体，样张脚本会检测每份样张是否含 `@font-face`，缺失则向 stderr 报警并以退出码 1 结束。
 
@@ -266,7 +268,8 @@ Travel-Itinerary-Generator/
 | 变量 | 必填 | 默认 | 说明 |
 |:---|:---:|:---|:---|
 | `DEEPSEEK_API_KEY` | ✅ | — | 行程规划、出行建议 |
-| `AMAP_KEY` | ✅ | — | 高德地理编码、POI、路线、天气、图片 |
+| `AMAP_KEY` | ✅ | — | 高德地理编码、POI、路线、天气、图片（「Web服务」类型） |
+| `AMAP_JS_KEY` | | — | 高德「Web端(JS API)」类型的 Key，网页端打开手册时用它加载高德原生地图；不写进手册文件，不填则用内置地图 |
 | （飞猪 Key） | | — | 实时价格；不读 `.env`，用 `flyai config set FLYAI_API_KEY …` 配在 flyai CLI 里 |
 | `UNSPLASH_ACCESS_KEY` / `PIXABAY_API_KEY` | | 空 | 可选的无水印图片源 |
 | `OPENAI_API_KEY` / `VISION_API_KEY` / `VISION_API_BASE` / `VISION_MODEL` | | 空 / OpenAI / gpt-4o | 多模态识图（可选） |

@@ -1,14 +1,33 @@
-{% from "partials/_macros.html" import sh %}
+{% from "partials/_macros.html" import sh, pv %}
 {% if map_items|selectattr('loc')|list %}
 <section class="sec" id="route">
   {{ sh(ns, '路线') }}
-  <div id="map" class="map"></div>
-  <div id="mapFallback" class="map-fallback" style="display:none">地图组件加载失败，行程与住处信息不受影响。</div>
   <div class="daytabs no-print">
     {% for dn in map_days %}
-    <button type="button" class="mt{{ ' on' if loop.first }}" data-day="{{ dn }}" onclick="switchMapDay({{ dn }})">第{{ dn|cn }}日</button>
+    <button type="button" class="mt{{ ' on' if loop.first }}" data-day="{{ dn }}" style="--c:{{ dn|daycolor }}" onclick="switchMapDay({{ dn }})">第{{ dn|cn }}日</button>
     {% endfor %}
     <button type="button" class="mt{{ ' on' if not map_days }}" data-day="all" onclick="switchMapDay('all')">全部</button>
   </div>
+  <div class="mapbox" id="mapBox">
+    <div id="map" class="map"></div>
+    <div class="mzoom no-print"><button type="button" onclick="mapZoom(1)" aria-label="放大">+</button><button type="button" onclick="mapZoom(-1)" aria-label="缩小">−</button></div>
+    <button type="button" class="mwide no-print" id="mapWide" onclick="toggleWide()" hidden></button>
+    <div class="mcard no-print" id="mapCard" hidden></div>
+  </div>
+  <p class="mapnote no-print" id="mapOffline" hidden>这里连不上在线地图，显示的是内置底图，放大会变模糊。用手机浏览器打开本文件，可看清晰地图。</p>
+  <div id="mapFallback" class="map-fallback" style="display:none">地图组件加载失败，行程与住处信息不受影响。</div>
+  {% if map_legs %}
+  <div class="legs">
+    {% for l in map_legs %}
+    <div class="leg" data-day="{{ l.day }}" data-leg="{{ loop.index0 }}" style="--c:{{ l.day|daycolor }}" role="button" tabindex="0" onclick="focusLeg({{ loop.index0 }})">
+      <span class="ab"><b>{{ l.a }}</b>→<b>{{ l.b }}</b></span>
+      <span class="lt">{{ l.from }} → {{ l.to }}<small>{{ l.label }}</small></span>
+      <a class="go no-print" href="{{ l.nav }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">导航</a>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="mapnote no-print">点一段路可放大查看；点地图上的数字可看地点；「导航」会打开高德地图。</p>
+  {% if map_legs_pv %}{{ pv(map_legs_pv) }}{% endif %}
+  {% endif %}
 </section>
 {% endif %}
