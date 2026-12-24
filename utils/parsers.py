@@ -57,7 +57,7 @@ def _parse_goal(goal_text):
 - multi_cities: 【重要】如果 days >= 5 或目的地是省份/区域名（如"浙江""云南""四川"），输出多城市列表，按地理位置顺路排列，每个城市停留 1-3 天。如果 days < 5 且目的地是具体城市，输出空数组 []。
 - start_city: 提取出发城市/起点城市。如果用户没有规定出发地点或未提及，输出空字符串 ""。
 - days: 提取天数。如果给了"周末"→2，如果给了模糊时间→推荐天数，默认2。
-- start_date: 出行日期(格式: YYYY-MM-DD)。如果用户提到了具体日期(如'7/5-7/6'或'7月5日')，请结合当前日期所在的年份(当前为2026年)解析出开始日期(例如'2026-07-05')。如果未提供，默认写今天({time.strftime("%Y-%m-%d")})。
+- start_date: 出行日期(格式: YYYY-MM-DD)。如果用户提到了具体日期(如'7/5-7/6'或'7月5日')，请结合当前日期所在的年份(当前为{time.strftime("%Y")}年；若该日期今年已过，则为下一年)解析出开始日期(例如'2026-07-05')。如果未提供，默认写今天({time.strftime("%Y-%m-%d")})。
 - pois: 提取或推荐该城市最值得去的景点/地标(3-8个)，只要景点名不要餐厅。如果用户没指定，根据目的地自动推荐。
 - transport: 提取交通方式("自驾"/"高铁"/"飞机")。如果没给,<200km默认自驾,200-800km高铁,>800km飞机。
 - budget: 预算描述。如果用户没给，默认"两人共3000/天（含住宿/交通/饮食/门票）"
@@ -110,6 +110,7 @@ def _parse_goal(goal_text):
                 "start_city": start_city,
                 "people_count": people_count,
                 "multi_cities": multi_cities,
+                "goal": goal_text,
                 "_budget_parsed": _parse_budget(budget, days, people_count),
             }
         raise ValueError("目标解析失败：LLM未能返回有效的结构化JSON，请重述需求")

@@ -68,6 +68,12 @@ def _cli_name(args):
     first = args
     if isinstance(args, (list, tuple)):
         first = args[0] if args else ""
+        # node 直接跑 CLI 的 JS 入口（.../@jackwener/opencli/dist/src/main.js）也算
+        script = os.fspath(args[1]).replace("\\", "/").lower() if len(args) > 1 else ""
+        if script.endswith("js"):
+            for cli in _BLOCKED_CLIS:
+                if f"/{cli}/" in script:
+                    return cli
     elif isinstance(args, str):
         first = args.strip().split(" ", 1)[0].strip("\"'")
     # 统一按 / 切分，Windows 路径（C:\\npm\\opencli.cmd）在任何系统上都能识别

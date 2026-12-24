@@ -58,6 +58,32 @@ def _find_opencli():
 
 _OPENCLI = _find_opencli()
 
+_CMD_META = set('&|<>^%"')
+
+
+def _opencli_argv(path):
+    """opencli 的启动命令前缀。
+
+    Windows 上 opencli.cmd 会让 cmd.exe 再解析一遍参数：笔记 URL 里的 `&` 被当成命令分隔符，
+    命令以退出码 1 结束（URL 来自网页，也有命令注入风险）。所以从 .cmd 里取出真正的 JS 入口，
+    直接用 node 启动；取不到时退回原路径。
+    """
+    if not path or not path.lower().endswith(".cmd"):
+        return [path]
+    base = os.path.dirname(path)
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            m = re.search(r'"%(?:~dp0|dp0%)\\?([^"%]+\.[cm]?js)"', f.read())
+    except OSError:
+        m = None
+    if m:
+        script = os.path.join(base, *m.group(1).split("\\"))
+        local_node = os.path.join(base, "node.exe")
+        node = local_node if os.path.isfile(local_node) else shutil.which("node")
+        if node and os.path.isfile(script):
+            return [node, script]
+    return [path]
+
 
 def _ensure_default_profile():
     """OpenCLI 默认 profile 自愈：若默认 profile 未连接但存在已连接 profile，自动切换默认。
@@ -72,7 +98,7 @@ def _ensure_default_profile():
         return False, "opencli not installed"
     try:
         r = subprocess.run(
-            [opencli_path, "profile", "list"],
+            _opencli_argv(opencli_path) + ["profile", "list"],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
             env=_opencli_env()
         )
@@ -107,7 +133,7 @@ def _ensure_default_profile():
         # 默认未连接 → 切换到第一个已连接 profile
         target = connected[0][0]
         subprocess.run(
-            [opencli_path, "profile", "use", target],
+            _opencli_argv(opencli_path) + ["profile", "use", target],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
             env=_opencli_env()
         )
@@ -142,6 +168,19 @@ def _iter_json_objects(text):
             continue
         if isinstance(obj, dict):
             yield obj
+
+
+def _json_rows(text):
+    """取 `-f json` 输出里的记录列表（1.x 为裸数组，2.x 包在 {"ok":true,"data":[...]} 里）；不是 JSON 返回 None。"""
+    try:
+        data = json.loads((text or "").strip())
+    except (ValueError, TypeError):
+        return None
+    if isinstance(data, dict):
+        data = data.get("data")
+    if not isinstance(data, list):
+        return None
+    return [x for x in data if isinstance(x, dict)]
 
 
 def _parse_daemon_status(out):
@@ -203,7 +242,7 @@ def probe_opencli(wait_s=15):
 
     def _run(args, timeout):
         return subprocess.run(
-            [opencli_path] + args,
+            _opencli_argv(opencli_path) + args,
             capture_output=True, text=True, encoding="utf-8", errors="replace",
             timeout=timeout, env=env,
         )
@@ -313,15 +352,20 @@ class XiaoHongShu:
             self.unavailable_reason = reason
         print(f"  ⛔ 小红书 OpenCLI 不可用，已熔断（{reason}）：{code or '-'} {message[:120]}")
 
-    def _run_opencli(self, args, timeout):
+    def _run_opencli(self, args, timeout, retry_exec=False):
         """统一执行 opencli 子命令；成功返回 CompletedProcess，失败/不可用返回 None。
+        retry_exec=True 时，页面渲染类的偶发错误（COMMAND_EXEC）重试一次。
         致命错误（浏览器未连接、未登录、风控）会触发熔断，之后不再起进程。"""
         if not self.connected or not _OPENCLI:
             return None
         label = " ".join(str(a) for a in args[:2])
+        argv = _opencli_argv(_OPENCLI)
+        if argv[0].lower().endswith(".cmd") and any(_CMD_META & set(str(a)) for a in args):
+            print(f"  ⚠️ 小红书 {label} 已跳过：参数含 cmd 特殊字符，且未找到 OpenCLI 的 node 入口")
+            return None
         try:
             r = subprocess.run(
-                [_OPENCLI] + list(args),
+                argv + list(args),
                 capture_output=True, text=True, encoding="utf-8", errors="replace",
                 timeout=timeout, env=_opencli_env(),
             )
@@ -336,6 +380,10 @@ class XiaoHongShu:
             reason = self._fatal_reason(r.returncode, code, message)
             if reason:
                 self._trip(reason, code, message)
+            elif retry_exec and code == "COMMAND_EXEC":
+                print(f"  🔁 小红书 {label} 偶发失败，重试一次：{message[:80]}")
+                time.sleep(1)
+                return self._run_opencli(args, timeout)
             else:
                 print(f"  ❌ 小红书 {label} 失败 (退出码 {r.returncode}) {code}: {message or (r.stderr or '').strip()[:120]}")
             return None
@@ -365,12 +413,15 @@ class XiaoHongShu:
         query = re.sub(r'[\r\n\t;|<>&`$]', '', query).strip()
         if query.startswith("-"):
             query = "./" + query
-        r = self._run_opencli(
-            ["xiaohongshu", "search", query, "-f", "yaml", "--limit", str(limit)], 60)
+        args = ["xiaohongshu", "search", query, "-f", "json", "--limit", str(limit)]
+        r = self._run_opencli(args, 60, retry_exec=True)
         if r is None:
             return []
         try:
             output = r.stdout.strip()
+            rows = _json_rows(output)
+            if rows is not None:
+                return [n for n in rows if n.get("title")]
             return self._parse_yaml_results(output) if output else []
         except Exception as e:
             print(f"❌ 小红书搜索结果解析失败: {e}")
@@ -398,14 +449,16 @@ class XiaoHongShu:
     def _get_comments_opencli(self, note_url, limit=10):
         """使用 OpenCLI 获取评论"""
         r = self._run_opencli(
-            ["xiaohongshu", "comments", note_url, "-f", "yaml", "--limit", str(limit)], 35)
+            ["xiaohongshu", "comments", note_url, "-f", "json", "--limit", str(limit)], 35)
         if r is None:
             return []
         try:
             output = r.stdout.strip()
             if not output:
                 return []
-            raw = self._parse_yaml_results(output)
+            raw = _json_rows(output)
+            if raw is None:
+                raw = self._parse_yaml_results(output)
             parsed = []
             for rc in raw:
                 parsed.append({
@@ -463,10 +516,9 @@ class XiaoHongShu:
             r = self._run_opencli(["xiaohongshu", "note", safe_url, "-f", "json"], 35)
             try:
                 if r is not None and r.stdout.strip():
-                    data = json.loads(r.stdout.strip())
                     content_str = ""
-                    for item in data:
-                        if isinstance(item, dict) and item.get("field") == "content":
+                    for item in _json_rows(r.stdout) or []:
+                        if item.get("field") == "content":
                             content_str = item.get("value", "")
                             break
                     if content_str:

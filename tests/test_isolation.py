@@ -43,7 +43,8 @@ def test_keys_never_come_from_dotenv():
 
 
 @pytest.mark.parametrize("cmd", [["opencli", "profile", "list"], ["flyai", "--help"],
-                                 [r"C:\npm\opencli.cmd", "x"]])
+                                 [r"C:\npm\opencli.cmd", "x"],
+                                 ["node", r"C:\npm\node_modules\@jackwener\opencli\dist\src\main.js", "x"]])
 def test_external_clis_blocked(cmd):
     with pytest.raises(FileNotFoundError):
         subprocess.run(cmd, capture_output=True)

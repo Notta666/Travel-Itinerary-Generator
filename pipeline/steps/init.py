@@ -27,6 +27,8 @@ def step_1_init(city, days=2, preferences=None, manual_pois=None, multi_cities=N
         "days": days,
         "start_date": start_date,
         "preferences": preferences or {},
+        # 规划提示词的【用户特别行程与动线要求】直接读这里
+        "goal": (preferences or {}).get("goal") or "无",
         "manual_pois": manual_pois or [],
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         "poi_raw": [],
