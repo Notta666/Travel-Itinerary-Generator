@@ -92,7 +92,6 @@ def time_minutes(time_slot):
     return None
 
 
-_time_minutes = time_minutes  # 旧私有名别名
 
 
 def sort_minute(time_slot):

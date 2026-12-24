@@ -63,8 +63,8 @@ def _ensure_default_profile():
     """OpenCLI 默认 profile 自愈：若默认 profile 未连接但存在已连接 profile，自动切换默认。
 
     背景：Chrome 重启/换 profile 后，opencli 连接的 Browser Bridge profile 会变化，
-    但默认 profile 仍指向旧的已断开 profile，导致 xiaohongshu search 全部
-    BROWSER_CONNECT 失败（0 结果降级）。此函数在搜索前自动修复。
+    默认 profile 若仍指向已断开的 profile，xiaohongshu search 会全部
+    BROWSER_CONNECT 失败（0 结果降级）。此函数在搜索前自动切换。
     返回: (fixed: bool, detail: str)
     """
     opencli_path = _find_opencli()

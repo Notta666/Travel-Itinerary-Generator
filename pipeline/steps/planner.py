@@ -2,7 +2,7 @@
 Step 6: 对抗性辩论路线规划 (方案A / 方案B / 综合)
 ====================================================
 """
-import json, copy, time, re
+import json, re
 from concurrent.futures import ThreadPoolExecutor
 
 from utils.log import get_logger
@@ -135,7 +135,6 @@ def _plan_with_validation(llm_call, system_prompt, fusion_prompt, candidates, di
 
 def _build_lodging_instruction(context):
     """根据 context 动态生成住宿与时间限制规则"""
-    city = context.get("city", "")
     days = context.get("days", 2)
     start_date = context.get("start_date", "")
     prefs = context.get("preferences", {})
@@ -202,7 +201,7 @@ def step_6_plan_itinerary(context, amap=None, progress_callback=None):
             except Exception:
                 amap = None
 
-    # --- 构建输入数据 (P2-22: 本地清洗去冗余，控制在 ~4000 tokens) ---
+    # --- 构建输入数据 (本地清洗去冗余，控制在 ~4000 tokens) ---
     pois_data = []
     # 最多保留 20 个高优先级 POI，字段截断去冗余
     for p in pois[:20]:
@@ -601,7 +600,7 @@ Bear悠闲避雷方案摘要: {bear_summary}
                 except Exception:
                     pass
 
-            # P3-16: 餐厅坐标防扎堆，未匹配优先 amap.geocode 兜底，仍无则为 None（不落到首景）
+            # 餐厅坐标防扎堆，未匹配优先 amap.geocode 兜底，仍无则为 None（不落到首景）
             if matched:
                 loc = matched.get("location")
             elif s_type != "food":

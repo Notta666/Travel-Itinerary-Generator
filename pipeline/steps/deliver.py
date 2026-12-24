@@ -1,5 +1,4 @@
-import sys, os, json, time, copy, re, datetime
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import os
 
 from utils.log import get_logger
 logger = get_logger("travel_pipeline")

@@ -1,10 +1,9 @@
-import sys, os, json, time, copy, re, datetime
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import os, time, re
 
 from utils.log import get_logger
 from utils import provenance
 logger = get_logger("travel_pipeline")
-from utils.paths import PROJECT_ROOT  # noqa: F401（保留给可能的外部引用）
+from utils.paths import PROJECT_ROOT  # noqa: F401  保留给外部引用与测试 patch
 
 from utils.amap_api import AMapClient
 amap = AMapClient()
@@ -73,7 +72,7 @@ def step_8_generate_report(context):
     if context.get("food_highlights"):
         report += "## 🏆 必吃推荐\n" + "".join(f"- {h}\n" for h in context["food_highlights"]) + "\n"
 
-    report += "---\n*由 Hermes AI 生成*\n"
+    report += "---\n*由 AI 生成*\n"
     safe_city = re.sub(r'[^\w\u4e00-\u9fa5\-\.]', '_', city)
     ts = time.strftime("%Y%m%d_%H%M%S")
     from utils.config import OUTPUTS_DIR

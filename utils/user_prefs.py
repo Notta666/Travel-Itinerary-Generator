@@ -4,9 +4,9 @@
 持久化用户偏好到 data/user_prefs.json
 自动学习：目的地城市、偏好关键词、交通方式、预算范围
 """
-import os, json, time
+import os, json
 
-from utils.paths import PROJECT_ROOT as BASE, STATE_DIR
+from utils.paths import STATE_DIR
 PREFS_FILE = os.path.join(STATE_DIR, "user_prefs.json")
 
 

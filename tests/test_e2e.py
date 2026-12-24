@@ -9,18 +9,17 @@ Test: E2E Full Pipeline — Mocked End-to-End Execution
 """
 import os
 import sys
-import json
 import time
 import threading
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT not in sys.path:
     sys.path.insert(0, PROJECT)
 
 from utils.parsers import _parse_goal
-from pipeline.run_pipeline import run_pipeline, PipelineStoppedError
+from pipeline.run_pipeline import run_pipeline
 
 
 def _mock_call_deepseek(system_prompt, user_prompt, *args, **kwargs):

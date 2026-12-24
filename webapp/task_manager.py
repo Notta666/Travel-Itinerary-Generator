@@ -4,7 +4,6 @@ import os
 import logging
 from fastapi import HTTPException
 from webapp.db import update_task, get_task
-from webapp.config import PROJECT
 
 logger = logging.getLogger("webapp")
 

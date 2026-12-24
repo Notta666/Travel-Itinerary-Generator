@@ -2,7 +2,6 @@
 """手册视图数据层：把行程 / 天气 / 飞猪数据整理成模板可直接消费的纯 dict。
 
 约束：无网络、无 HTML、不做转义（由 Jinja2 autoescape 负责，避免双重转义）。
-逻辑搬自 utils/brochure/__init__.py 的旧 f-string 实现。
 """
 import datetime
 import math
@@ -125,7 +124,7 @@ def build_cover(city, *, num_days, date_range="", people_count=None, budget="",
 
 
 def date_range_label(weather):
-    """天气预报首末日期 → "12月1日—3日"；无预报返回 ""（旧逻辑 :227-240）。"""
+    """天气预报首末日期 → "12月1日—3日"；无预报返回 ""。"""
     if not (weather and weather.get("forecast")):
         return ""
     fc = weather["forecast"]

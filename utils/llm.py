@@ -62,7 +62,6 @@ class LLMClient:
             self.api_key = api_key
         else:
             # Lazy-import config to avoid circular imports
-            from utils.config import DEEPSEEK_API_KEY, BASE_DIR
             env_key = self.PROVIDERS.get(provider, {}).get("key_env", "")
             self.api_key = getattr(__import__("utils.config", fromlist=[env_key]), env_key, "")
         if not self.api_key:
@@ -144,7 +143,6 @@ class LLMClient:
             req_body["response_format"] = {"type": "json_object"}
 
         body_bytes = json.dumps(req_body).encode("utf-8")
-        last_error = None
 
         for attempt in range(max_retries):
             if cancel_event and cancel_event.is_set():
@@ -171,7 +169,6 @@ class LLMClient:
                 return content
 
             except (urllib.error.URLError, json.JSONDecodeError, KeyError) as e:
-                last_error = e
                 if attempt < max_retries - 1:
                     wait = 2 ** attempt
                     logger.warning(
@@ -214,7 +211,6 @@ class LLMClient:
             req_body["response_format"] = {"type": "json_object"}
 
         body_bytes = json.dumps(req_body).encode("utf-8")
-        last_error = None
 
         for attempt in range(max_retries):
             if cancel_event and cancel_event.is_set():
@@ -235,7 +231,6 @@ class LLMClient:
                 return json.loads(content)
 
             except (urllib.error.URLError, json.JSONDecodeError, KeyError) as e:
-                last_error = e
                 if attempt < max_retries - 1:
                     wait = 2 ** attempt
                     logger.warning(

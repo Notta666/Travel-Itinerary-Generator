@@ -1,9 +1,9 @@
-import sys, os, json, time, copy, re, datetime, math
+import os, json, math
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from utils.log import get_logger
 logger = get_logger("travel_pipeline")
-from utils.paths import PROJECT_ROOT, DEFAULT_POIS_PATH
+from utils.paths import DEFAULT_POIS_PATH
 
 from utils.amap_api import AMapClient
 
@@ -19,7 +19,7 @@ amap = get_amap()
 
 
 def _approx_dist_km(p1, p2):
-    """计算两点近似距离 (km)，经度方向乘以 cos(纬度) 进行准确几何缩放 (P3-5)"""
+    """计算两点近似距离 (km)，经度方向乘以 cos(纬度) 进行准确几何缩放"""
     lat_avg = (p1[1] + p2[1]) / 2.0
     dx = (p1[0] - p2[0]) * 111.0 * math.cos(math.radians(lat_avg))
     dy = (p1[1] - p2[1]) * 111.0
