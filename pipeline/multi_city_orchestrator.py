@@ -38,6 +38,8 @@ def run_multi_city(pipeline_func, city, days, use_research, manual_pois, prefs, 
         c_prefs["multi_cities"] = []
         c_prefs["start_date"] = current_date
         c_prefs["is_sub_pipeline"] = True
+        if prefs.get("goal"):
+            c_prefs["goal"] = f"（整趟行程的要求如下，本段只规划{c}，其他城市的内容忽略）\n{prefs['goal']}"
         
         if idx > 0:
             c_prefs["start_city"] = multi_cities_list[idx - 1]
